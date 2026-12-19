@@ -1,0 +1,1705 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<title>Blanket Run - warm deliveries for this winter</title>
+<style nonce="{{NONCE}}">
+:root{
+  --bg:#edf3fa;--card:#ffffff;--ink:#122438;--muted:#5a6f85;--blue:#1b5da8;--blue-d:#134784;
+  --indigo:#5650c7;--line:#d4e1ee;--soft:#f3f7fc;--open:#1b5da8;--claimed:#b8680a;--done:#237a49;
+  --err:#b82a22;--urgent:#c92a2a;--urgent-bg:#fdebec;--warn-bg:#fff3de;--ok-bg:#e5f6ec;
+  --hdr1:#091f3d;--hdr2:#134682;--hdr3:#2171b8;--shadow:0 6px 20px rgba(13,34,58,.08);
+  --shadow-lg:0 12px 32px rgba(13,34,58,.12);--nav-bg:rgba(255,255,255,.94);
+  --map-bg:#0a1d33;--map-grid:rgba(130,185,240,.11);--map-text:#e2effd;--map-sub:#8cb4dd;
+  --rail:rgba(155,205,255,.24);--input-bg:#fff;--place-bg:#f8fbff;--delivered-bg:#f6faf7;
+  --chip-bg:#eaf2fb
+}
+body.night{
+  --bg:#06111f;--card:#0e1e33;--ink:#e8f1fc;--muted:#8da7c4;--blue:#4294ed;--blue-d:#2d7cd4;
+  --indigo:#847df5;--line:#1d3552;--soft:#132640;--open:#4294ed;--claimed:#e5a031;--done:#35b26b;
+  --err:#f16158;--urgent:#ff6b63;--urgent-bg:rgba(255,107,99,.16);--warn-bg:rgba(229,160,49,.16);
+  --ok-bg:rgba(53,178,107,.16);--hdr1:#030a15;--hdr2:#0a1f3a;--hdr3:#123b6c;
+  --shadow:0 8px 26px rgba(0,0,0,.38);--shadow-lg:0 14px 40px rgba(0,0,0,.5);
+  --nav-bg:rgba(10,24,42,.95);
+  --map-bg:#050f1d;--map-grid:rgba(120,175,240,.12);--map-text:#edf4ff;--map-sub:#7ea6d1;
+  --rail:rgba(130,190,255,.26);--input-bg:#091728;--place-bg:#11233a;--delivered-bg:#0c1e2e;
+  --chip-bg:#162c47
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;transition:background .2s ease,color .2s ease;padding-bottom:76px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+
+/* Sticky multi-page navbar */
+nav.topbar{position:sticky;top:0;z-index:50;background:var(--nav-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-inner{display:flex;align-items:center;gap:8px;padding:9px 14px;max-width:1240px;margin:0 auto;flex-wrap:wrap}
+.nav-brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.02rem;color:var(--ink);cursor:pointer;margin-right:4px;white-space:nowrap}
+.brand-dot{width:11px;height:11px;border-radius:50%;background:#f4b942;box-shadow:0 0 0 4px rgba(244,185,66,.26)}
+.nav-links{display:flex;gap:3px;flex-wrap:wrap;flex:1;align-items:center}
+.nav-btn{background:transparent;color:var(--muted);border:1px solid transparent;border-radius:8px;padding:5px 9px;font-size:.81rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.nav-btn:hover{background:var(--soft);color:var(--ink)}
+.nav-btn.active{background:var(--blue);color:#fff}
+.nav-right{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lang-select{width:auto;padding:5px 8px;font-size:.79rem;border-radius:8px;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.icon-btn{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:.79rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.icon-btn:hover{filter:brightness(.95)}
+.user-chip{display:inline-flex;align-items:center;gap:6px;background:var(--ok-bg);color:var(--done);border-radius:999px;padding:4px 10px;font-size:.78rem;font-weight:700;cursor:pointer}
+
+/* Hero (Dashboard page) */
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--hdr1),var(--hdr2) 58%,var(--hdr3));color:#fff;padding:28px 0 54px;border-radius:0 0 22px 22px;margin-bottom:0}
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
+.hero-inner{position:relative;z-index:2}
+.hero h1{margin:0 0 6px;font-size:2.05rem;letter-spacing:-.03em}
+.hero p{margin:0;opacity:.92;max-width:65ch;font-size:.96rem}
+.flow-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px;align-items:center}
+.flow-step{background:rgba(4,16,32,.36);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 12px;font-size:.78rem;display:inline-flex;align-items:center;gap:7px}
+.flow-num{background:rgba(255,209,102,.94);color:#142235;font-weight:800;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem}
+.cold-pulse{width:8px;height:8px;border-radius:50%;background:#ff7b72;animation:pulseDot 1.6s infinite}
+@keyframes pulseDot{0%,100%{box-shadow:0 0 0 0 rgba(255,123,114,.75)}60%{box-shadow:0 0 0 7px rgba(255,123,114,0)}}
+
+.page{display:none}
+.page.active{display:block;animation:fadeUp .18s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0 14px}
+.page-head h1{margin:0;font-size:1.55rem;letter-spacing:-.02em}
+.page-head p{margin:2px 0 0;color:var(--muted);font-size:.88rem}
+
+.stats{position:relative;z-index:3;display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-top:-32px}
+.stat{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:13px;padding:13px 16px;box-shadow:var(--shadow)}
+.stat.s-jackets{border-top-color:var(--indigo)}.stat.s-open{border-top-color:var(--claimed)}
+.stat.s-urgent{border-top-color:var(--urgent)}.stat.s-warm{border-top-color:var(--done)}
+.stat b{display:block;font-size:1.85rem;color:var(--blue);line-height:1.1;font-variant-numeric:tabular-nums}
+.stat b.jackets{color:var(--indigo)}.stat b.open{color:var(--claimed)}.stat b.warn{color:var(--urgent)}.stat b.good{color:var(--done)}
+.stat span{color:var(--muted);font-size:.81rem;font-weight:500}
+
+.warmth-card{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;box-shadow:var(--shadow)}
+.warmth-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:.9rem;margin-bottom:9px}
+.warmth-top span{color:var(--muted);font-size:.81rem;font-variant-numeric:tabular-nums}
+.meter{height:12px;border-radius:999px;background:var(--soft);overflow:hidden;display:flex;border:1px solid var(--line)}
+.meter-done{background:linear-gradient(90deg,#237a49,#3ac478);transition:width .4s ease}
+.meter-transit{background:linear-gradient(90deg,#c97a12,#f3ae3d);transition:width .4s ease}
+.meter-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:.77rem;color:var(--muted)}
+.meter-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.lg-done{background:#2ea262}.lg-transit{background:#e59b2c}.lg-open{background:#9eb3c9}
+
+.quick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:15px;box-shadow:var(--shadow);cursor:pointer;text-align:left;color:var(--ink);transition:transform .12s ease,border-color .15s ease}
+.qcard:hover{transform:translateY(-2px);border-color:var(--blue)}
+.qcard b{display:block;font-size:.98rem;margin-bottom:3px;color:var(--blue)}
+.qcard span{font-size:.81rem;color:var(--muted);display:block}
+
+.two-col{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin-top:16px}
+.split-page{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:start}
+@media(max-width:880px){.two-col,.split-page{grid-template-columns:1fr}}
+
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+h2{margin:0;font-size:1.08rem;display:flex;align-items:center;gap:8px}
+.h-icon{width:19px;height:19px;color:var(--blue);flex-shrink:0}
+.sub{color:var(--muted);font-size:.84rem;margin:-5px 0 12px}
+
+/* Real Leaflet Map + SVG fallback */
+#leafletMap{height:470px;border-radius:12px;border:1px solid var(--line);z-index:1;background:var(--map-bg)}
+body.night #leafletMap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.88) contrast(.95) saturate(.75)}
+.map-fallback{display:none;border-radius:12px;overflow:hidden;background:var(--map-bg);border:1px solid rgba(130,185,240,.22)}
+.map-fallback.show{display:block}
+.map-svg{display:block;width:100%;height:auto}
+.map-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.79rem;color:var(--muted);margin-top:10px;align-items:center}
+.leaflet-container{font-family:inherit}
+.leaflet-popup-content button{margin-top:6px;padding:5px 10px;font-size:.78rem}
+.route-dash{stroke-dasharray:7 5;animation:dashFlow 1.2s linear infinite}
+@keyframes dashFlow{to{stroke-dashoffset:-24}}
+.pin-pulse{animation:svgPulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes svgPulse{0%{transform:scale(.95);opacity:.85}100%{transform:scale(2.15);opacity:0}}
+
+.place{border:1px solid var(--line);border-radius:11px;padding:12px 13px;margin-bottom:10px;background:var(--place-bg)}
+.place h3{margin:0 0 8px;font-size:.96rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.place-total{font-size:.75rem;color:var(--muted);font-weight:600;background:var(--chip-bg);padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums}
+.stock-line{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:center;margin-bottom:6px;font-size:.82rem}
+.stock-line:last-child{margin-bottom:0}
+.stock-track{height:8px;background:var(--soft);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.stock-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--blue),#5ca8fa);transition:width .35s ease}
+.stock-fill.jacket{background:linear-gradient(90deg,var(--indigo),#9c95ff)}
+.stock-fill.low{background:linear-gradient(90deg,#c97a12,#f3ae3d)}
+.stock-fill.zero{background:var(--err)}
+.stock-label{font-weight:600;font-variant-numeric:tabular-nums}
+.stock-label.low{color:var(--claimed)}.stock-label.zero{color:var(--err)}
+
+form.stack{display:grid;gap:10px}
+label{display:grid;gap:3px;font-size:.82rem;color:var(--muted);font-weight:500}
+input,select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--input-bg);color:var(--ink);width:100%}
+input:focus,select:focus,button:focus-visible{outline:3px solid rgba(66,148,237,.38);outline-offset:1px;border-color:var(--blue)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:8px 13px;background:var(--blue);color:#fff;font-weight:600}
+button:hover{background:var(--blue-d)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+button.danger{background:var(--urgent-bg);color:var(--err);border:1px solid rgba(200,50,45,.22)}
+button.linkbtn{background:transparent;color:var(--blue);padding:4px 8px;font-size:.78rem;border:1px solid transparent}
+button.linkbtn:hover{background:var(--soft);border-color:var(--line)}
+
+.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chipbtn{background:var(--soft);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.79rem}
+.chipbtn.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.filters select{width:auto;padding:5px 9px;font-size:.79rem;margin-left:auto}
+
+.req{border:1px solid var(--line);border-left:4px solid var(--open);border-radius:11px;padding:13px;margin-bottom:10px;background:var(--card)}
+.req.highlight{border-color:var(--blue);box-shadow:0 0 0 3px rgba(66,148,237,.32)}
+.req.urgent.open{border-left-color:var(--urgent)}
+.req.claimed{border-left-color:var(--claimed)}
+.req.delivered{opacity:.82;background:var(--delivered-bg);border-left-color:var(--done)}
+.req .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.req h3{margin:0;font-size:.99rem}
+.req small{color:var(--muted);display:block;margin-top:2px}
+.pickup-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.pk-pill{font-size:.74rem;background:var(--chip-bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-weight:500}
+.tags{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:7px}
+.tag{border-radius:999px;padding:2px 8px;font-size:.71rem;font-weight:700}
+.tag.urgent{background:var(--urgent-bg);color:var(--urgent)}.tag.ok{background:var(--ok-bg);color:var(--done)}
+.tag.split{background:var(--warn-bg);color:var(--claimed)}.tag.short{background:var(--urgent-bg);color:var(--err)}
+.tag.ver{background:var(--soft);color:var(--muted);font-weight:500}
+.chip{border-radius:999px;padding:3px 10px;font-size:.72rem;color:#fff;white-space:nowrap;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.chip.open{background:var(--open)}.chip.claimed{background:var(--claimed)}.chip.delivered{background:var(--done)}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.empty{color:var(--muted);font-style:italic;margin:6px 0}
+
+.sim-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.sim-controls label{flex:1;min-width:170px}
+.sim-summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sim-stat{padding:6px 11px;border-radius:8px;font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums}
+.sim-stat.win{background:var(--ok-bg);color:var(--done)}.sim-stat.block{background:var(--urgent-bg);color:var(--err)}
+.sim-stat.stock{background:var(--soft);color:var(--blue);border:1px solid var(--line)}
+.sim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px}
+.sim-row{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:.78rem}
+.sim-row.win{border-color:#44b273;background:var(--ok-bg)}.sim-row.block{border-color:rgba(205,65,58,.45);background:var(--urgent-bg)}
+.sim-row b{display:block;font-variant-numeric:tabular-nums}
+.sim-row span{color:var(--muted);font-size:.73rem}
+
+.events{max-height:360px;overflow-y:auto;display:grid;gap:7px}
+.evt{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:start;font-size:.82rem;border-bottom:1px solid var(--line);padding-bottom:7px}
+.evt:last-child{border-bottom:0}
+.ev-tag{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-radius:5px;padding:2px 6px;margin-top:1px;background:var(--chip-bg);color:var(--blue);min-width:62px;text-align:center}
+.ev-tag.donation,.ev-tag.deliver{background:var(--ok-bg);color:var(--done)}
+.ev-tag.conflict{background:var(--urgent-bg);color:var(--urgent)}
+.ev-tag.release{background:var(--warn-bg);color:var(--claimed)}
+.ev-tag.request{background:rgba(132,125,245,.18);color:var(--indigo)}
+.evt small{color:var(--muted);display:block;font-size:.72rem;font-variant-numeric:tabular-nums}
+
+/* Auth page */
+.auth-wrap{max-width:460px;margin:24px auto}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+.auth-msg{font-size:.85rem;color:var(--err);min-height:1.1em}
+.profile-box{text-align:center;padding:12px 4px}
+.avatar{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--indigo));color:#fff;font-size:1.5rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px}
+.role-badge{display:inline-block;background:var(--chip-bg);color:var(--blue);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.76rem;font-weight:700;text-transform:uppercase}
+
+/* Floating Multilingual Voice Chatbot */
+.chat-fab{position:fixed;right:18px;bottom:18px;z-index:60;border-radius:999px;padding:12px 18px;box-shadow:0 8px 26px rgba(13,44,86,.35);display:flex;align-items:center;gap:8px;font-size:.9rem}
+.chat-panel{position:fixed;right:18px;bottom:76px;width:min(92vw,370px);max-height:72vh;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.38);display:none;flex-direction:column;overflow:hidden;z-index:60}
+.chat-panel.open{display:flex}
+.chat-head{background:linear-gradient(135deg,var(--hdr1),var(--hdr2));color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chat-head b{display:block;font-size:.95rem}
+.chat-head small{opacity:.85;font-size:.73rem}
+.chat-close{background:rgba(255,255,255,.18);color:#fff;border-radius:8px;padding:4px 9px;font-size:.82rem}
+.chat-body{padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1;min-height:190px;max-height:330px}
+.msg{max-width:86%;padding:8px 11px;border-radius:12px;font-size:.84rem;line-height:1.4;white-space:pre-line}
+.msg.bot{background:var(--soft);border:1px solid var(--line);align-self:flex-start}
+.msg.user{background:var(--blue);color:#fff;align-self:flex-end}
+.speak-btn{background:transparent;color:var(--blue);padding:3px 7px;font-size:.72rem;border:1px solid var(--line);border-radius:6px;display:inline-block}
+.chat-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.chat-chips{display:flex;gap:5px;flex-wrap:wrap;padding:0 12px 8px}
+.chat-chip{background:var(--chip-bg);color:var(--blue);border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:.73rem;font-weight:600}
+.chat-input-row{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line);background:var(--card)}
+.chat-input-row input{flex:1;padding:8px 10px;font-size:.85rem}
+.mic-btn{background:var(--soft);color:var(--ink);border:1px solid var(--line);padding:8px 10px;font-size:.9rem;border-radius:8px}
+.mic-btn.listening{background:var(--urgent);color:#fff;border-color:var(--urgent);animation:pulseDot 1.1s infinite}
+
+.mode-bar{display:flex;gap:6px}.dlg-body{display:grid;gap:10px}
+.split-list{display:grid;gap:6px}.split-row{display:grid;grid-template-columns:1.5fr .7fr;gap:8px;align-items:center;font-size:.88rem}
+.alloc{font-size:.83rem;padding:6px 10px;border-radius:8px;background:var(--soft);font-weight:700}
+.alloc.ok{background:var(--ok-bg);color:var(--done)}.alloc.bad{background:var(--urgent-bg);color:var(--err)}
+.pin-box{background:var(--soft);border:2px dashed var(--blue);border-radius:12px;padding:13px;text-align:center}
+.pin-code{font-size:2.1rem;letter-spacing:.28em;font-weight:800;color:var(--blue);margin:4px 0}
+.slip{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:.85rem;white-space:pre-line;line-height:1.55}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f2136;color:#fff;padding:10px 18px;border-radius:10px;max-width:90vw;display:none;z-index:70;box-shadow:0 8px 28px rgba(0,0,0,.35);font-size:.9rem}
+#toast.err{background:var(--err)}
+dialog{border:1px solid var(--line);border-radius:14px;padding:20px;width:min(94vw,460px);box-shadow:0 16px 52px rgba(0,0,0,.42);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(4,12,24,.64)}
+dialog h3{margin:0 0 8px}dialog form{display:grid;gap:10px}
+.dlgerr{color:var(--err);font-size:.86rem;min-height:1.1em}
+.hint{font-size:.8rem;color:var(--muted);margin:0}
+footer{text-align:center;color:var(--muted);font-size:.78rem;padding:18px 0 6px}
+@media print{body>*:not(dialog){display:none!important}dialog{position:static;box-shadow:none;border:0;width:100%}dialog .actions{display:none!important}}
+</style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="Primary navigation">
+  <div class="nav-inner">
+    <div class="nav-brand" id="brandBtn" role="button" tabindex="0">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>Blanket Run</span>
+    </div>
+    <div class="nav-links" id="navLinks">
+      <button type="button" class="nav-btn active" data-page="dashboard" data-i18n="nav_dashboard">Dashboard</button>
+      <button type="button" class="nav-btn" data-page="map" data-i18n="nav_map">Live Map</button>
+      <button type="button" class="nav-btn" data-page="requests" data-i18n="nav_requests">Requests</button>
+      <button type="button" class="nav-btn" data-page="stock" data-i18n="nav_stock">Stock</button>
+      <button type="button" class="nav-btn" data-page="race" data-i18n="nav_race">Race Lab</button>
+      <button type="button" class="nav-btn" data-page="auth" id="authNavBtn" data-i18n="nav_auth">Login / Register</button>
+    </div>
+    <div class="nav-right">
+      <select class="lang-select" id="langSelect" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिंदी (Hindi)</option>
+        <option value="mr">मराठी (Marathi)</option>
+        <option value="gu">ગુજરાતી (Gujarati)</option>
+      </select>
+      <button type="button" class="icon-btn" id="refreshBtn" data-i18n="btn_refresh">Refresh</button>
+      <button type="button" class="icon-btn" id="themeBtn">Night</button>
+      <span class="user-chip" id="userChip" hidden></span>
+    </div>
+  </div>
+</nav>
+
+<!-- PAGE 1: DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="hero">
+    <canvas id="snow" aria-hidden="true"></canvas>
+    <div class="wrap hero-inner">
+      <h1 data-i18n="hero_title">Nobody should sleep cold this winter.</h1>
+      <p data-i18n="hero_sub">Collection points log donations, shelters flag urgent cold-wave needs, and volunteers claim single or split pickups — backed by atomic DynamoDB transactions.</p>
+      <div class="flow-strip">
+        <span class="flow-step"><span class="cold-pulse" aria-hidden="true"></span>Virar–Vasai–Nalasopara</span>
+        <span class="flow-step"><span class="flow-num">1</span><span data-i18n="step_1">Halls log stock</span></span>
+        <span class="flow-step"><span class="flow-num">2</span><span data-i18n="step_2">Shelters post needs</span></span>
+        <span class="flow-step"><span class="flow-num">3</span><span data-i18n="step_3">Atomic pickup &amp; PIN</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="stats" id="stats"></div>
+
+    <div class="warmth-card">
+      <div class="warmth-top">
+        <strong id="warmthTitle">Tonight's Warmth Progress</strong>
+        <span id="warmthMeta">Calculating...</span>
+      </div>
+      <div class="meter"><div class="meter-done" id="meterDone"></div><div class="meter-transit" id="meterTransit"></div></div>
+      <div class="meter-legend">
+        <span><i class="lg-done"></i><span data-i18n="lg_done">Delivered</span></span>
+        <span><i class="lg-transit"></i><span data-i18n="lg_transit">In transit</span></span>
+        <span><i class="lg-open"></i><span data-i18n="lg_open">Waiting</span></span>
+      </div>
+    </div>
+
+    <div class="quick-grid">
+      <button type="button" class="qcard" data-goto="map"><b data-i18n="qc_map_t">Open Live Map →</b><span data-i18n="qc_map_s">Real street map with shelter beacons &amp; delivery routes</span></button>
+      <button type="button" class="qcard" data-goto="requests"><b data-i18n="qc_req_t">Manage Requests →</b><span data-i18n="qc_req_s">Claim single or split pickups, deliver, or release with PIN</span></button>
+      <button type="button" class="qcard" data-goto="stock"><b data-i18n="qc_stk_t">Collection Stock →</b><span data-i18n="qc_stk_s">See fill levels and log new donated blankets &amp; jackets</span></button>
+      <button type="button" class="qcard" data-goto="race"><b data-i18n="qc_race_t">8-Volunteer Race Lab →</b><span data-i18n="qc_race_s">Prove atomic locking live: 1 wins, 7 get HTTP 409</span></button>
+    </div>
+
+    <div class="two-col">
+      <section>
+        <div class="sec-head">
+          <h2 data-i18n="dash_urgent">Urgent &amp; active needs</h2>
+          <button type="button" class="linkbtn" data-goto="requests" data-i18n="view_all">View all →</button>
+        </div>
+        <div id="dashReqs"></div>
+      </section>
+      <section>
+        <div class="sec-head">
+          <h2 data-i18n="dash_activity">Recent activity</h2>
+          <button type="button" class="linkbtn" data-goto="race" data-i18n="view_all">View all →</button>
+        </div>
+        <div class="events" id="dashEvents"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2: REAL INTERACTIVE MAP -->
+<div class="page" id="page-map">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1 data-i18n="map_title">Live Winter Dispatch Map</h1>
+        <p data-i18n="map_sub">Powered by Leaflet + Esri World Street Map (Virar–Nalasopara–Vasai corridor). Click any pin to inspect or claim.</p>
+      </div>
+      <button type="button" class="ghost" id="mapFitBtn" data-i18n="map_fit">Fit all pins</button>
+    </div>
+    <section>
+      <div id="leafletMap" role="application" aria-label="Interactive street map of shelters and collection points"></div>
+      <div class="map-fallback" id="mapFallback">
+        <p class="hint" id="fallbackNote">Offline map view — showing live dispatch corridor schematic.</p>
+        <svg id="dispatchMap" class="map-svg" viewBox="0 0 680 265"></svg>
+      </div>
+      <div class="map-legend">
+        <span data-i18n="ml_hub">■ Collection Point (Blue)</span>
+        <span data-i18n="ml_urgent">● Urgent Open Shelter (Red)</span>
+        <span data-i18n="ml_normal">● Normal Open Shelter (Blue)</span>
+        <span data-i18n="ml_claimed">- - - Claimed Route (Amber)</span>
+        <span data-i18n="ml_done">─── Delivered Route (Green)</span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- PAGE 3: REQUESTS -->
+<div class="page" id="page-requests">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1 data-i18n="req_title">Shelter Requests</h1>
+        <p data-i18n="req_sub">Urgent cold-wave needs sort first. Click Claim for single or atomic split pickups.</p>
+      </div>
+    </div>
+    <div class="split-page">
+      <section>
+        <div class="filters" id="filters">
+          <button type="button" class="chipbtn active" data-status="all" data-i18n="f_all">All</button>
+          <button type="button" class="chipbtn" data-status="open" data-i18n="f_open">Open</button>
+          <button type="button" class="chipbtn" data-status="claimed" data-i18n="f_claimed">Claimed</button>
+          <button type="button" class="chipbtn" data-status="delivered" data-i18n="f_delivered">Delivered</button>
+          <select id="kindFilter" aria-label="Filter by item">
+            <option value="all" data-i18n="f_items">All items</option>
+            <option value="blanket" data-i18n="item_blankets">Blankets</option>
+            <option value="jacket" data-i18n="item_jackets">Jackets</option>
+          </select>
+        </div>
+        <div id="reqs"></div>
+      </section>
+      <section>
+        <h2 data-i18n="post_need_h">Post a shelter need</h2>
+        <form class="stack" id="reqForm">
+          <label><span data-i18n="lbl_shelter">Shelter name</span><input name="shelter" required maxlength="40" placeholder="e.g. Hope Shelter"></label>
+          <label><span data-i18n="lbl_area">Area</span><input name="area" required maxlength="40" placeholder="e.g. Virar West"></label>
+          <div class="row">
+            <label><span data-i18n="lbl_item">Item</span><select name="kind"><option value="blanket" data-i18n="item_blanket">Blanket</option><option value="jacket" data-i18n="item_jacket">Jacket</option></select></label>
+            <label><span data-i18n="lbl_qty">How many</span><input name="qty" type="number" min="1" max="500" required value="10"></label>
+          </div>
+          <label><span data-i18n="lbl_priority">Priority</span>
+            <select name="priority">
+              <option value="normal" data-i18n="p_normal">Normal</option>
+              <option value="urgent" data-i18n="p_urgent">Urgent (cold-wave night)</option>
+            </select>
+          </label>
+          <button type="submit" data-i18n="btn_post_req">Post request</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 4: STOCK -->
+<div class="page" id="page-stock">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1 data-i18n="stk_title">Collection Points &amp; Stock</h1>
+        <p data-i18n="stk_sub">Atomic DynamoDB ADD updates prevent lost donations when multiple volunteers log stock together.</p>
+      </div>
+    </div>
+    <div class="split-page">
+      <section>
+        <div id="places"></div>
+      </section>
+      <section>
+        <h2 data-i18n="log_don_h">Log a donation</h2>
+        <form class="stack" id="stockForm">
+          <label><span data-i18n="lbl_place">Collection point</span><input name="place" required maxlength="40" placeholder="e.g. Central Library"></label>
+          <div class="row">
+            <label><span data-i18n="lbl_item">Item</span><select name="kind"><option value="blanket" data-i18n="item_blanket">Blanket</option><option value="jacket" data-i18n="item_jacket">Jacket</option></select></label>
+            <label><span data-i18n="lbl_qty">How many</span><input name="qty" type="number" min="1" max="500" required value="10"></label>
+          </div>
+          <button type="submit" data-i18n="btn_add_stock">Add to stock</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 5: RACE LAB -->
+<div class="page" id="page-race">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1 data-i18n="race_title">Concurrency Race Lab &amp; Audit Log</h1>
+        <p data-i18n="race_sub">Fires 8 real parallel HTTP POST /claim calls with latency timing. Only 1 wins; 7 get HTTP 409.</p>
+      </div>
+    </div>
+    <div class="split-page">
+      <section>
+        <div class="sim-controls">
+          <label><span data-i18n="lbl_open_req">Open request</span><select id="simReq"></select></label>
+          <label><span data-i18n="lbl_pickup">Pickup point</span><select id="simPlace"></select></label>
+          <button type="button" id="simRunBtn" data-i18n="btn_run_race">Run 8-volunteer race</button>
+        </div>
+        <div id="simOut"><p class="empty" data-i18n="race_empty">Pick an open request above and launch the 8-volunteer race.</p></div>
+      </section>
+      <section>
+        <h2 data-i18n="evt_title">Activity &amp; conflict log</h2>
+        <div class="events" id="events"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 6: LOGIN / REGISTER -->
+<div class="page" id="page-auth">
+  <div class="wrap">
+    <div class="auth-wrap">
+      <section id="authCard">
+        <div id="authLoggedOut">
+          <h2 data-i18n="auth_title">Volunteer &amp; Shelter Account</h2>
+          <p class="sub" data-i18n="auth_sub">Optional — sign in to auto-fill your name when claiming or delivering. Passwords are PBKDF2-SHA256 hashed in DynamoDB.</p>
+          <div class="auth-tabs">
+            <button type="button" class="chipbtn active" id="tabLogin" data-i18n="tab_login">Sign In</button>
+            <button type="button" class="chipbtn" id="tabRegister" data-i18n="tab_register">Create Account</button>
+          </div>
+          <form class="stack" id="loginForm">
+            <label><span data-i18n="lbl_email">Email</span><input name="email" type="email" required placeholder="you@example.com"></label>
+            <label><span data-i18n="lbl_password">Password</span><input name="password" type="password" required minlength="6" placeholder="••••••"></label>
+            <div class="auth-msg" id="loginErr" role="alert"></div>
+            <button type="submit" data-i18n="btn_signin">Sign In</button>
+          </form>
+          <form class="stack" id="registerForm" hidden>
+            <label><span data-i18n="lbl_fullname">Full name</span><input name="name" required maxlength="40" placeholder="e.g. Nidhi Patil"></label>
+            <label><span data-i18n="lbl_email">Email</span><input name="email" type="email" required placeholder="you@example.com"></label>
+            <label><span data-i18n="lbl_password">Password (min 6 chars)</span><input name="password" type="password" required minlength="6" placeholder="••••••"></label>
+            <label><span data-i18n="lbl_role">Role</span>
+              <select name="role">
+                <option value="volunteer" data-i18n="role_vol">Volunteer</option>
+                <option value="shelter" data-i18n="role_shelter">Shelter coordinator</option>
+                <option value="hub" data-i18n="role_hub">Collection point manager</option>
+              </select>
+            </label>
+            <div class="auth-msg" id="regErr" role="alert"></div>
+            <button type="submit" data-i18n="btn_register">Create Account</button>
+          </form>
+        </div>
+        <div id="authLoggedIn" class="profile-box" hidden>
+          <div class="avatar" id="profAvatar">N</div>
+          <h2 id="profName">Volunteer</h2>
+          <p class="hint" id="profEmail"></p>
+          <p><span class="role-badge" id="profRole">volunteer</span></p>
+          <p class="hint" data-i18n="prof_note">Your name auto-fills whenever you claim, release, or deliver a run.</p>
+          <div class="actions">
+            <button type="button" data-goto="requests" data-i18n="nav_requests">Requests</button>
+            <button type="button" class="danger" id="logoutBtn" data-i18n="btn_logout">Sign out</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<footer class="wrap">Blanket Run · Multi-Page Dispatch, Leaflet Map, 4 Languages, Voice Helper &amp; Atomic DynamoDB Transactions · <span id="updated"></span></footer>
+
+<!-- FLOATING MULTILINGUAL CHATBOT + MIC -->
+<button type="button" class="chat-fab" id="chatFab" aria-label="Open Winter Helper chatbot">
+  <span data-i18n="chat_fab">Helper Chat</span>
+</button>
+<div class="chat-panel" id="chatPanel" role="dialog" aria-label="Blanket Run Helper">
+  <div class="chat-head">
+    <div>
+      <b data-i18n="chat_title">Winter Helper</b>
+      <small data-i18n="chat_sub">Live data guide · Type or speak in EN/HI/MR/GU</small>
+    </div>
+    <button type="button" class="chat-close" id="chatClose">×</button>
+  </div>
+  <div class="chat-body" id="chatBody"></div>
+  <div class="chat-chips" id="chatChips"></div>
+  <form class="chat-input-row" id="chatForm">
+    <button type="button" class="mic-btn" id="micBtn" title="Speak your question">Mic</button>
+    <input id="chatInput" type="text" autocomplete="off" placeholder="Ask anything...">
+    <button type="submit" id="chatSend" data-i18n="chat_send">Send</button>
+  </form>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script nonce="{{NONCE}}" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script nonce="{{NONCE}}">
+"use strict";
+const $ = (s) => document.querySelector(s);
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+// Real lat/lng coordinates for Virar-Nalasopara-Vasai corridor (Maharashtra)
+const LATLNG = {
+  "Virar Community Hall": [19.4565, 72.8115],
+  "Vasai Public Library": [19.3832, 72.8280],
+  "Nalasopara Temple Hall": [19.4170, 72.7960],
+  "Asha Night Shelter": [19.4525, 72.8010],
+  "Seva Old Age Home": [19.3910, 72.8385],
+  "Snehalaya Children Home": [19.4190, 72.8190],
+  "Central Library": [19.4060, 72.8220],
+  "Hope Shelter": [19.4350, 72.8100],
+};
+
+const SVG_COORDS = {
+  "Virar Community Hall": [132, 68],
+  "Vasai Public Library": [520, 68],
+  "Nalasopara Temple Hall": [322, 226],
+  "Asha Night Shelter": [232, 166],
+  "Seva Old Age Home": [568, 198],
+  "Snehalaya Children Home": [416, 162],
+};
+
+const I18N = {
+  en: {
+    nav_dashboard:"Dashboard", nav_map:"Live Map", nav_requests:"Requests", nav_stock:"Stock", nav_race:"Race Lab", nav_auth:"Login / Register",
+    btn_refresh:"Refresh", hero_title:"Nobody should sleep cold this winter.",
+    hero_sub:"Collection points log donations, shelters flag urgent cold-wave needs, and volunteers claim single or split pickups — backed by atomic DynamoDB transactions.",
+    step_1:"Halls log stock", step_2:"Shelters post needs", step_3:"Atomic pickup & PIN",
+    lg_done:"Delivered", lg_transit:"In transit", lg_open:"Waiting",
+    qc_map_t:"Open Live Map →", qc_map_s:"Real street map with shelter beacons & delivery routes",
+    qc_req_t:"Manage Requests →", qc_req_s:"Claim single or split pickups, deliver, or release with PIN",
+    qc_stk_t:"Collection Stock →", qc_stk_s:"See fill levels and log new donated blankets & jackets",
+    qc_race_t:"8-Volunteer Race Lab →", qc_race_s:"Prove atomic locking live: 1 wins, 7 get HTTP 409",
+    dash_urgent:"Urgent & active needs", dash_activity:"Recent activity", view_all:"View all →",
+    map_title:"Live Winter Dispatch Map", map_sub:"Powered by Leaflet + Esri World Street Map (Virar–Nalasopara–Vasai). Click any pin to inspect or claim.",
+    map_fit:"Fit all pins", ml_hub:"■ Collection Point (Blue)", ml_urgent:"● Urgent Open Shelter (Red)", ml_normal:"● Normal Open Shelter (Blue)",
+    ml_claimed:"- - - Claimed Route (Amber)", ml_done:"─── Delivered Route (Green)",
+    req_title:"Shelter Requests", req_sub:"Urgent cold-wave needs sort first. Click Claim for single or atomic split pickups.",
+    f_all:"All", f_open:"Open", f_claimed:"Claimed", f_delivered:"Delivered", f_items:"All items",
+    item_blankets:"Blankets", item_jackets:"Jackets", item_blanket:"Blanket", item_jacket:"Jacket",
+    post_need_h:"Post a shelter need", lbl_shelter:"Shelter name", lbl_area:"Area", lbl_item:"Item", lbl_qty:"How many", lbl_priority:"Priority",
+    p_normal:"Normal", p_urgent:"Urgent (cold-wave night)", btn_post_req:"Post request",
+    stk_title:"Collection Points & Stock", stk_sub:"Atomic DynamoDB ADD updates prevent lost donations when multiple volunteers log stock together.",
+    log_don_h:"Log a donation", lbl_place:"Collection point", btn_add_stock:"Add to stock",
+    race_title:"Concurrency Race Lab & Audit Log", race_sub:"Fires 8 real parallel HTTP POST /claim calls with latency timing. Only 1 wins; 7 get HTTP 409.",
+    lbl_open_req:"Open request", lbl_pickup:"Pickup point", btn_run_race:"Run 8-volunteer race",
+    race_empty:"Pick an open request above and launch the 8-volunteer race.", evt_title:"Activity & conflict log",
+    auth_title:"Volunteer & Shelter Account", auth_sub:"Optional — sign in to auto-fill your name when claiming or delivering. Passwords are PBKDF2-SHA256 hashed in DynamoDB.",
+    tab_login:"Sign In", tab_register:"Create Account", lbl_email:"Email", lbl_password:"Password", lbl_fullname:"Full name", lbl_role:"Role",
+    role_vol:"Volunteer", role_shelter:"Shelter coordinator", role_hub:"Collection point manager",
+    btn_signin:"Sign In", btn_register:"Create Account", btn_logout:"Sign out",
+    prof_note:"Your name auto-fills whenever you claim, release, or deliver a run.",
+    chat_fab:"Helper Chat", chat_title:"Winter Helper", chat_sub:"Live data guide · Type or speak in EN/HI/MR/GU", chat_send:"Send",
+    chat_ph:"Ask how to use, stock, urgent needs...",
+    stat_b:"blankets in stock", stat_j:"jackets in stock", stat_o:"requests waiting", stat_u:"urgent needs", stat_w:"people kept warm",
+    btn_claim:"Claim this run", btn_qty:"Change quantity", btn_deliver:"Mark delivered", btn_slip:"Run sheet", btn_release:"Release claim", btn_locate:"Locate on map",
+    chat_welcome:"Hi! I'm Winter Helper. Ask me about available stock, urgent shelters, split pickup, PIN, race test, or login — type or tap Mic!",
+    speech_locale:"en-IN",
+    chips:["How much stock is left?", "Which shelters are urgent?", "How does split pickup work?", "What is the 4-digit PIN?"],
+  },
+  hi: {
+    nav_dashboard:"डैशबोर्ड", nav_map:"लाइव मैप", nav_requests:"जरूरतें", nav_stock:"स्टॉक", nav_race:"रेस लैब", nav_auth:"लॉगिन / रजिस्टर",
+    btn_refresh:"रिफ्रेश", hero_title:"इस सर्दी में कोई भी ठंड में न सोए।",
+    hero_sub:"कलेक्शन पॉइंट दान दर्ज करते हैं, शेल्टर जरूरी मांग पोस्ट करते हैं, और वॉलंटियर्स सिंगल या स्प्लिट पिकअप क्लेम करते हैं — एटॉमिक DynamoDB ट्रांजेक्शन के साथ।",
+    step_1:"हॉल स्टॉक जोड़ें", step_2:"शेल्टर मांग डालें", step_3:"एटॉमिक पिकअप और PIN",
+    lg_done:"पहुँच गया", lg_transit:"रास्ते में", lg_open:"इंतज़ार में",
+    qc_map_t:"लाइव मैप खोलें →", qc_map_s:"असली सड़क मैप पर शेल्टर और डिलीवरी रूट देखें",
+    qc_req_t:"जरूरतें संभालें →", qc_req_s:"सिंगल या स्प्लिट पिकअप क्लेम करें, डिलीवर या रिलीज़ करें",
+    qc_stk_t:"कलेक्शन स्टॉक →", qc_stk_s:"उपलब्ध कंबल व जैकेट देखें और नया दान जोड़ें",
+    qc_race_t:"8-वॉलंटियर रेस लैब →", qc_race_s:"लाइव देखें: 1 जीतेगा, 7 को HTTP 409 मिलेगा",
+    dash_urgent:"ज़रूरी और चालू मांगें", dash_activity:"हाल की गतिविधि", view_all:"सब देखें →",
+    map_title:"लाइव विंटर डिस्पैच मैप", map_sub:"Leaflet + OpenStreetMap द्वारा संचालित (विरार–नालासोपारा–वसई)। किसी भी पिन पर क्लिक करें।",
+    map_fit:"सभी पिन दिखाएं", ml_hub:"■ कलेक्शन पॉइंट (नीला)", ml_urgent:"● ज़रूरी शेल्टर (लाल)", ml_normal:"● सामान्य शेल्टर (नीला)",
+    ml_claimed:"- - - क्लेम किया रूट (पीला)", ml_done:"─── पूरा हुआ रूट (हरा)",
+    req_title:"शेल्टर की जरूरतें", req_sub:"शीत लहर की ज़रूरी मांगें सबसे ऊपर दिखती हैं।",
+    f_all:"सभी", f_open:"खुली", f_claimed:"क्लेम की गई", f_delivered:"पहुँच गईं", f_items:"सभी सामान",
+    item_blankets:"कंबल", item_jackets:"जैकेट", item_blanket:"कंबल", item_jacket:"जैकेट",
+    post_need_h:"शेल्टर की मांग पोस्ट करें", lbl_shelter:"शेल्टर का नाम", lbl_area:"इलाका", lbl_item:"सामान", lbl_qty:"कितने चाहिए", lbl_priority:"प्राथमिकता",
+    p_normal:"सामान्य", p_urgent:"बहुत ज़रूरी (शीत लहर)", btn_post_req:"मांग पोस्ट करें",
+    stk_title:"कलेक्शन पॉइंट और स्टॉक", stk_sub:"एटॉमिक DynamoDB ADD अपडेट से एक भी दान खोता नहीं है।",
+    log_don_h:"नया दान जोड़ें", lbl_place:"कलेक्शन पॉइंट", btn_add_stock:"स्टॉक में जोड़ें",
+    race_title:"कॉन्करेंसी रेस लैब और लॉग", race_sub:"8 एक-साथ समानांतर अनुरोध भेजकर देखें कि सिर्फ 1 ही वॉलंटियर जीतता है।",
+    lbl_open_req:"खुली मांग", lbl_pickup:"पिकअप पॉइंट", btn_run_race:"8-वॉलंटियर रेस चलाएं",
+    race_empty:"ऊपर से एक खुली मांग चुनें और रेस शुरू करें।", evt_title:"गतिविधि और कॉन्फ्लिक्ट लॉग",
+    auth_title:"वॉलंटियर और शेल्टर खाता", auth_sub:"वैकल्पिक — क्लेम करते समय आपका नाम अपने-आप भरने के लिए लॉगिन करें।",
+    tab_login:"साइन इन", tab_register:"नया खाता बनाएं", lbl_email:"ईमेल", lbl_password:"पासवर्ड", lbl_fullname:"पूरा नाम", lbl_role:"भूमिका",
+    role_vol:"वॉलंटियर", role_shelter:"शेल्टर समन्वयक", role_hub:"कलेक्शन पॉइंट प्रबंधक",
+    btn_signin:"साइन इन करें", btn_register:"खाता बनाएं", btn_logout:"लॉगआउट",
+    prof_note:"अब क्लेम, डिलीवर या रिलीज़ करते समय आपका नाम अपने-आप भरेगा।",
+    chat_fab:"मदद चैट", chat_title:"विंटर हेल्पर", chat_sub:"लाइव गाइड · बोलकर या लिखकर पूछें", chat_send:"भेजें",
+    chat_ph:"स्टॉक, शेल्टर, PIN के बारे में पूछें...",
+    stat_b:"कंबल स्टॉक में", stat_j:"जैकेट स्टॉक में", stat_o:"मांगें इंतज़ार में", stat_u:"ज़्यादा ज़रूरी", stat_w:"लोगों को मिली गर्माहट",
+    btn_claim:"क्लेम करें", btn_qty:"संख्या बदलें", btn_deliver:"डिलीवर हुआ", btn_slip:"रूट स्लिप", btn_release:"रिलीज़ करें", btn_locate:"मैप पर देखें",
+    chat_welcome:"नमस्ते! मैं विंटर हेल्पर हूँ। स्टॉक, ज़रूरी शेल्टर, स्प्लिट पिकअप, PIN या लॉगिन के बारे में लिखकर या माइक दबाकर पूछें!",
+    speech_locale:"hi-IN",
+    chips:["कितना स्टॉक बाकी है?", "कौन से शेल्टर ज़रूरी हैं?", "स्प्लिट पिकअप क्या है?", "4-अंकों का PIN क्या है?"],
+  },
+  mr: {
+    nav_dashboard:"डॅशबोर्ड", nav_map:"लाइव्ह नकाशा", nav_requests:"मागण्या", nav_stock:"साठा", nav_race:"रेस लॅब", nav_auth:"लॉगिन / नोंदणी",
+    btn_refresh:"रिफ्रेश", hero_title:"या हिवाळ्यात कोणीही थंडीत झोपू नये.",
+    hero_sub:"संकलन केंद्रे देणगी नोंदवतात, निवारागृहे तातडीच्या गरजा सांगतात आणि स्वयंसेवक सिंगल किंवा स्प्लिट पिकअप घेतात.",
+    step_1:"साठा नोंदवा", step_2:"मागणी पोस्ट करा", step_3:"अॅटॉमिक पिकअप आणि PIN",
+    lg_done:"पोहोचले", lg_transit:"वाटेत", lg_open:"प्रतीक्षेत",
+    qc_map_t:"लाइव्ह नकाशा उघडा →", qc_map_s:"खऱ्या रस्त्यांच्या नकाशावर निवारागृहे आणि मार्ग पहा",
+    qc_req_t:"मागण्या पहा →", qc_req_s:"क्लेम, स्प्लिट पिकअप, डिलिव्हरी किंवा रिलीज करा",
+    qc_stk_t:"संकलन साठा →", qc_stk_s:"उपलब्ध ब्लँकेट्स व जॅकेट्स पहा आणि देणगी नोंदवा",
+    qc_race_t:"8-स्वयंसेवक रेस लॅब →", qc_race_s:"थेट पहा: 1 जिंकतो, 7 जणांना HTTP 409 मिळतो",
+    dash_urgent:"तातडीच्या व सक्रिय मागण्या", dash_activity:"अलीकडील हालचाली", view_all:"सर्व पहा →",
+    map_title:"लाइव्ह विंटर डिस्पॅच नकाशा", map_sub:"Leaflet + OpenStreetMap वर आधारित (विरार–नालासोपारा–वसई). पिनवर क्लिक करा.",
+    map_fit:"सर्व पिन दाखवा", ml_hub:"■ संकलन केंद्र (निळा)", ml_urgent:"● तातडीचे निवारागृह (लाल)", ml_normal:"● सामान्य निवारागृह (निळा)",
+    ml_claimed:"- - - घेतलेला मार्ग (पिवळा)", ml_done:"─── पूर्ण झालेला मार्ग (हिरवा)",
+    req_title:"निवारागृहांच्या मागण्या", req_sub:"थंडीच्या लाटेतील तातडीच्या गरजा आधी दिसतात.",
+    f_all:"सर्व", f_open:"खुल्या", f_claimed:"घेतलेल्या", f_delivered:"पोहोचलेल्या", f_items:"सर्व वस्तू",
+    item_blankets:"ब्लँकेट्स", item_jackets:"जॅकेट्स", item_blanket:"ब्लँकेट", item_jacket:"जॅकेट",
+    post_need_h:"निवारागृहाची गरज पोस्ट करा", lbl_shelter:"निवारागृहाचे नाव", lbl_area:"भाग", lbl_item:"वस्तू", lbl_qty:"संख्या", lbl_priority:"प्राधान्य",
+    p_normal:"सामान्य", p_urgent:"तातडीचे (थंडीची लाट)", btn_post_req:"मागणी पोस्ट करा",
+    stk_title:"संकलन केंद्रे आणि साठा", stk_sub:"अॅटॉमिक DynamoDB ADD मुळे देणगीची नोंद कधीही हरवत नाही.",
+    log_don_h:"देणगी नोंदवा", lbl_place:"संकलन केंद्र", btn_add_stock:"साठ्यात जोडा",
+    race_title:"रेस लॅब आणि ऑडिट लॉग", race_sub:"8 समांतर विनंत्या पाठवून अॅटॉमिक सुरक्षा तपासा.",
+    lbl_open_req:"खुली मागणी", lbl_pickup:"पिकअप केंद्र", btn_run_race:"8-स्वयंसेवक रेस चालवा",
+    race_empty:"वरील खुली मागणी निवडा आणि रेस सुरू करा.", evt_title:"हालचाली आणि कॉन्फ्लिक्ट लॉग",
+    auth_title:"स्वयंसेवक व निवारा खाते", auth_sub:"ऐच्छिक — क्लेम करताना नाव आपोआप भरण्यासाठी लॉगिन करा.",
+    tab_login:"लॉगिन", tab_register:"नवीन खाते तयार करा", lbl_email:"ईमेल", lbl_password:"पासवर्ड", lbl_fullname:"पूर्ण नाव", lbl_role:"भूमिका",
+    role_vol:"स्वयंसेवक", role_shelter:"निवारा समन्वयक", role_hub:"संकलन केंद्र व्यवस्थापक",
+    btn_signin:"लॉगिन करा", btn_register:"खाते तयार करा", btn_logout:"लॉगआउट",
+    prof_note:"क्लेम, डिलिव्हरी किंवा रिलीज करताना तुमचे नाव आपोआप येईल.",
+    chat_fab:"मदत चॅट", chat_title:"विंटर हेल्पर", chat_sub:"लाइव्ह मदत · बोला किंवा टाइप करा", chat_send:"पाठवा",
+    chat_ph:"साठा, निवारा, PIN बद्दल विचारा...",
+    stat_b:"ब्लँकेट्स उपलब्ध", stat_j:"जॅकेट्स उपलब्ध", stat_o:"प्रतीक्षेतील मागण्या", stat_u:"तातडीच्या गरजा", stat_w:"मदत मिळालेले लोक",
+    btn_claim:"क्लेम करा", btn_qty:"संख्या बदला", btn_deliver:"डिलिव्हर झाले", btn_slip:"मार्ग स्लिप", btn_release:"रिलीज करा", btn_locate:"नकाशावर पहा",
+    chat_welcome:"नमस्कार! मी विंटर हेल्पर आहे. साठा, तातडीचे निवारागृह, स्प्लिट पिकअप, PIN किंवा लॉगिनबद्दल विचारा!",
+    speech_locale:"mr-IN",
+    chips:["किती साठा शिल्लक आहे?", "तातडीची निवारागृहे कोणती?", "स्प्लिट पिकअप कसा होतो?", "PIN काय आहे?"],
+  },
+  gu: {
+    nav_dashboard:"ડેશબોર્ડ", nav_map:"લાઇવ નકશો", nav_requests:"માંગણીઓ", nav_stock:"સ્ટોક", nav_race:"રેસ લેબ", nav_auth:"લોગિન / રજીસ્ટર",
+    btn_refresh:"રિફ્રેશ", hero_title:"આ શિયાળામાં કોઈ ઠંડીમાં ન સૂવે.",
+    hero_sub:"કલેક્શન પોઇન્ટ દાન નોંધે છે, શેલ્ટર જરૂરિયાત જણાવે છે, અને સ્વયંસેવકો સિંગલ અથવા સ્પ્લિટ પિકઅપ ક્લેમ કરે છે.",
+    step_1:"સ્ટોક ઉમેરો", step_2:"જરૂરિયાત પોસ્ટ કરો", step_3:"એટોમિક પિકઅપ અને PIN",
+    lg_done:"પહોંચાડ્યું", lg_transit:"રસ્તામાં", lg_open:"રાહમાં",
+    qc_map_t:"લાઇવ નકશો ખોલો →", qc_map_s:"સાચા રસ્તાના નકશા પર શેલ્ટર અને રૂટ જુઓ",
+    qc_req_t:"માંગણીઓ સંભાળો →", qc_req_s:"ક્લેમ, સ્પ્લિટ પિકઅપ, ડિલિવરી અથવા રિલીઝ કરો",
+    qc_stk_t:"કલેક્શન સ્ટોક →", qc_stk_s:"ઉપલબ્ધ ધાબળા અને જેકેટ જુઓ અને દાન ઉમેરો",
+    qc_race_t:"8-સ્વયંસેવક રેસ લેબ →", qc_race_s:"લાઇવ જુઓ: 1 જીતે છે, 7 ને HTTP 409 મળે છે",
+    dash_urgent:"તાત્કાલિક અને ચાલુ માંગણીઓ", dash_activity:"તાજેતરની પ્રવૃત્તિ", view_all:"બધું જુઓ →",
+    map_title:"લાઇવ વિન્ટર ડિસ્પેચ નકશો", map_sub:"Leaflet + OpenStreetMap દ્વારા (વિરાર–નાલાસોપારા–વસઈ). કોઈ પણ પિન પર ક્લિક કરો.",
+    map_fit:"બધા પિન બતાવો", ml_hub:"■ કલેક્શન પોઇન્ટ (વાદળી)", ml_urgent:"● તાત્કાલિક શેલ્ટર (લાલ)", ml_normal:"● સામાન્ય શેલ્ટર (વાદળી)",
+    ml_claimed:"- - - ક્લેમ રૂટ (પીળો)", ml_done:"─── પૂર્ણ રૂટ (લીલો)",
+    req_title:"શેલ્ટરની માંગણીઓ", req_sub:"ઠંડીની તાત્કાલિક જરૂરિયાતો પહેલા બતાવવામાં આવે છે.",
+    f_all:"બધી", f_open:"ખુલ્લી", f_claimed:"ક્લેમ કરેલી", f_delivered:"પહોંચાડેલી", f_items:"બધી વસ્તુઓ",
+    item_blankets:"ધાબળા", item_jackets:"જેકેટ", item_blanket:"ધાબળો", item_jacket:"જેકેટ",
+    post_need_h:"શેલ્ટરની માંગ પોસ્ટ કરો", lbl_shelter:"શેલ્ટરનું નામ", lbl_area:"વિસ્તાર", lbl_item:"વસ્તુ", lbl_qty:"કેટલા", lbl_priority:"પ્રાથમિકતા",
+    p_normal:"સામાન્ય", p_urgent:"તાત્કાલિક (ઠંડીનું મોજું)", btn_post_req:"માંગ પોસ્ટ કરો",
+    stk_title:"કલેક્શન પોઇન્ટ અને સ્ટોક", stk_sub:"એટોમિક DynamoDB ADD થી કોઈ દાન ગુમ થતું નથી.",
+    log_don_h:"દાન નોંધો", lbl_place:"કલેક્શન પોઇન્ટ", btn_add_stock:"સ્ટોકમાં ઉમેરો",
+    race_title:"રેસ લેબ અને ઓડિટ લોગ", race_sub:"8 સમાંતર વિનંતીઓ મોકલીને સુરક્ષા ચકાસો.",
+    lbl_open_req:"ખુલ્લી માંગ", lbl_pickup:"પિકઅપ પોઇન્ટ", btn_run_race:"8-સ્વયંસેવક રેસ ચલાવો",
+    race_empty:"ઉપરથી ખુલ્લી માંગ પસંદ કરો અને રેસ શરૂ કરો.", evt_title:"પ્રવૃત્તિ અને કોન્ફ્લિક્ટ લોગ",
+    auth_title:"સ્વયંસેવક અને શેલ્ટર ખાતું", auth_sub:"વૈકલ્પિક — ક્લેમ કરતી વખતે નામ આપમેળે ભરવા માટે લોગિન કરો.",
+    tab_login:"સાઇન ઇન", tab_register:"નવું ખાતું બનાવો", lbl_email:"ઈમેલ", lbl_password:"પાસવર્ડ", lbl_fullname:"પૂરું નામ", lbl_role:"ભૂમિકા",
+    role_vol:"સ્વયંસેવક", role_shelter:"શેલ્ટર સંયોજક", role_hub:"કલેક્શન પોઇન્ટ મેનેજર",
+    btn_signin:"સાઇન ઇન કરો", btn_register:"ખાતું બનાવો", btn_logout:"લોગઆઉટ",
+    prof_note:"હવે ક્લેમ, ડિલિવરી કે રિલીઝ કરતી વખતે તમારું નામ આપમેળે ભરાશે.",
+    chat_fab:"મદદ ચેટ", chat_title:"વિન્ટર હેલ્પર", chat_sub:"લાઇવ ગાઇડ · બોલીને અથવા લખીને પૂછો", chat_send:"મોકલો",
+    chat_ph:"સ્ટોક, શેલ્ટર, PIN વિશે પૂછો...",
+    stat_b:"ધાબળા સ્ટોકમાં", stat_j:"જેકેટ સ્ટોકમાં", stat_o:"રાહ જોતી માંગણીઓ", stat_u:"તાત્કાલિક જરૂરિયાતો", stat_w:"મદદ મળેલા લોકો",
+    btn_claim:"ક્લેમ કરો", btn_qty:"સંખ્યા બદલો", btn_deliver:"ડિલિવર થયું", btn_slip:"રૂટ સ્લિપ", btn_release:"રિલીઝ કરો", btn_locate:"નકશા પર જુઓ",
+    chat_welcome:"નમસ્તે! હું વિન્ટર હેલ્પર છું. સ્ટોક, તાત્કાલિક શેલ્ટર, સ્પ્લિટ પિકઅપ, PIN કે લોગિન વિશે પૂછો!",
+    speech_locale:"gu-IN",
+    chips:["કેટલો સ્ટોક બાકી છે?", "કયા શેલ્ટર તાત્કાલિક છે?", "સ્પ્લિટ પિકઅપ શું છે?", "PIN શું છે?"],
+  },
+};
+
+const EVENT_LABELS = {
+  donation:"STOCK", request:"NEED", quantity:"UPDATE", claim:"CLAIM",
+  conflict:"BLOCKED", release:"RELEASE", deliver:"DELIVER",
+};
+
+let lang = (() => { try { return localStorage.getItem("br-lang") || "en"; } catch { return "en"; } })();
+if (!I18N[lang]) lang = "en";
+const t = (k) => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+
+let data = {stock: [], requests: [], events: []};
+let statusFilter = "all";
+let kindFilter = "all";
+let dialogOpen = false;
+let currentPage = "dashboard";
+let currentUser = null;
+let authToken = (() => { try { return localStorage.getItem("br-token") || ""; } catch { return ""; } })();
+let leafletMap = null;
+let leafletLayer = null;
+let highlightedReqId = null;
+
+function el(tag, opts, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(opts || {})) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else e.setAttribute(k, v);
+  }
+  kids.forEach((c) => { if (c !== null && c !== undefined) e.append(c); });
+  return e;
+}
+function svgEl(tag, attrs, text) {
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, String(v));
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function makeIdemKey() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "id-" + Math.random().toString(36).slice(2) + "-" + Date.now();
+}
+async function api(path, method, body, extraHeaders) {
+  const headers = Object.assign({"Content-Type": "application/json"}, extraHeaders || {});
+  if (authToken) headers.Authorization = "Bearer " + authToken;
+  const r = await fetch(path, {method: method || "GET", headers, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const err = new Error(j.error || "Something went wrong."); err.status = r.status; throw err; }
+  return j;
+}
+let toastTimer;
+function toast(msg, isErr) {
+  const box = $("#toast"); box.textContent = msg; box.className = isErr ? "err" : ""; box.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.style.display = "none"; }, 4200);
+}
+const plural = (n, kind) => `${n} ${kind}${n === 1 ? "" : "s"}`;
+const formatTime = (s) => s ? new Date(s * 1000).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"}) : "";
+
+function latLngFor(name) {
+  if (LATLNG[name]) return LATLNG[name];
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i++) { h ^= name.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return [19.375 + ((Math.abs(h) % 900) / 10000), 72.790 + ((Math.abs(h >> 8) % 600) / 10000)];
+}
+function svgCoordsFor(name, isShelter) {
+  if (SVG_COORDS[name]) return SVG_COORDS[name];
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i++) { h ^= name.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return [85 + (Math.abs(h) % 510), isShelter ? 115 + (Math.abs(h >> 8) % 90) : 52 + (Math.abs(h >> 8) % 165)];
+}
+function stockForKind(kind) { return data.stock.filter((s) => s.kind === kind && s.qty > 0).sort((a, b) => b.qty - a.qty); }
+function coverageInfo(r) {
+  const avail = stockForKind(r.kind);
+  const single = avail.filter((s) => s.qty >= r.qty);
+  if (single.length) return {type:"ok", label:`Ready at ${single.length} point${single.length === 1 ? "" : "s"}`};
+  const total = avail.reduce((a, s) => a + s.qty, 0);
+  if (total >= r.qty) return {type:"split", label:"Split pickup ready"};
+  return {type:"short", label:`Short by ${r.qty - total}`};
+}
+function greedySplitPlan(r) {
+  let left = r.qty;
+  const plan = [];
+  for (const s of stockForKind(r.kind).slice(0, 5)) {
+    if (left <= 0) break;
+    const take = Math.min(s.qty, left);
+    plan.push({place: s.place, max: s.qty, qty: take});
+    left -= take;
+  }
+  return plan;
+}
+
+// ---------- Multi-page router ----------
+function goToPage(page, focusReqId) {
+  const valid = ["dashboard", "map", "requests", "stock", "race", "auth"];
+  if (!valid.includes(page)) page = "dashboard";
+  currentPage = page;
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + page));
+  document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
+  try { history.replaceState(null, "", "#" + page); } catch {}
+  window.scrollTo({top: 0, behavior: "smooth"});
+  if (page === "map") {
+    setTimeout(() => {
+      if (leafletMap) leafletMap.invalidateSize();
+      renderMap(focusReqId || null);
+      if (leafletMap) setTimeout(() => leafletMap.invalidateSize(), 150);
+    }, 80);
+  }
+}
+
+// ---------- Language switcher ----------
+function applyTranslations() {
+  document.querySelectorAll("[data-i18n]").forEach((node) => { node.textContent = t(node.dataset.i18n); });
+  $("#chatInput").placeholder = t("chat_ph");
+  $("#langSelect").value = lang;
+  renderAuthState();
+  renderChatChips();
+  render();
+}
+
+// ---------- Render sections ----------
+function renderStats() {
+  const total = (k) => data.stock.filter((s) => s.kind === k).reduce((a, s) => a + s.qty, 0);
+  const count = (st) => data.requests.filter((r) => r.status === st).length;
+  const urgentOpen = data.requests.filter((r) => r.status === "open" && r.priority === "urgent").length;
+  const warmed = data.requests.filter((r) => r.status === "delivered").reduce((a, r) => a + r.qty, 0);
+  const stats = $("#stats"); stats.replaceChildren();
+  [
+    [total("blanket"), t("stat_b"), "", ""],
+    [total("jacket"), t("stat_j"), "s-jackets", "jackets"],
+    [count("open"), t("stat_o"), "s-open", "open"],
+    [urgentOpen, t("stat_u"), "s-urgent", urgentOpen > 0 ? "warn" : ""],
+    [warmed, t("stat_w"), "s-warm", warmed > 0 ? "good" : ""],
+  ].forEach(([n, lbl, c, nc]) =>
+    stats.append(el("div", {class: "stat " + c}, el("b", {class: nc, text: String(n)}), el("span", {text: lbl})))
+  );
+}
+function renderWarmthMeter() {
+  const all = data.requests.reduce((a, r) => a + r.qty, 0);
+  const done = data.requests.filter((r) => r.status === "delivered").reduce((a, r) => a + r.qty, 0);
+  const transit = data.requests.filter((r) => r.status === "claimed").reduce((a, r) => a + r.qty, 0);
+  const open = all - done - transit;
+  const dp = all ? (done / all) * 100 : 0;
+  const tp = all ? (transit / all) * 100 : 0;
+  $("#meterDone").style.width = dp.toFixed(1) + "%";
+  $("#meterTransit").style.width = tp.toFixed(1) + "%";
+  $("#warmthTitle").textContent = all ? `${Math.round(dp + tp)}% covered` : "Tonight's Warmth Progress";
+  $("#warmthMeta").textContent = `${done} ${t("lg_done")} · ${transit} ${t("lg_transit")} · ${open} ${t("lg_open")} (${all})`;
+}
+
+function renderRequestCard(r) {
+  const info = r.status === "open" ? "Waiting" : r.status === "claimed" ? `${r.volunteer} en route` : `Delivered by ${r.volunteer}`;
+  const tags = el("div", {class: "tags"});
+  if (r.priority === "urgent") tags.append(el("span", {class: "tag urgent", text: "URGENT"}));
+  if (r.status === "open") { const cov = coverageInfo(r); tags.append(el("span", {class: "tag " + cov.type, text: cov.label})); }
+  tags.append(el("span", {class: "tag ver", text: `v${r.version || 1}`}));
+  const head = el("div", {}, el("h3", {text: `${r.shelter}: ${plural(r.qty, r.kind)}`}), el("small", {text: `${r.area} · ${info}`}), tags);
+  if (r.status !== "open" && r.pickups && r.pickups.length) {
+    const pp = el("div", {class: "pickup-pills"});
+    r.pickups.forEach((p) => pp.append(el("span", {class: "pk-pill", text: `${p.place}: ${p.qty}`})));
+    head.append(pp);
+  }
+  const card = el("div", {class: `req ${r.status} ${r.priority || "normal"}${highlightedReqId === r.id ? " highlight" : ""}`, "data-req-id": r.id},
+    el("div", {class: "top"}, head, el("span", {class: "chip " + r.status, text: r.status})));
+  const actions = el("div", {class: "actions"});
+  if (r.status === "open") {
+    const c = el("button", {type: "button", text: t("btn_claim")}); c.addEventListener("click", () => claimDialog(r));
+    const q = el("button", {type: "button", class: "ghost", text: t("btn_qty")}); q.addEventListener("click", () => qtyDialog(r));
+    actions.append(c, q);
+  } else if (r.status === "claimed") {
+    const d = el("button", {type: "button", text: t("btn_deliver")}); d.addEventListener("click", () => deliverDialog(r));
+    const s = el("button", {type: "button", class: "ghost", text: t("btn_slip")}); s.addEventListener("click", () => runSheetDialog(r));
+    const rel = el("button", {type: "button", class: "danger", text: t("btn_release")}); rel.addEventListener("click", () => releaseDialog(r));
+    actions.append(d, s, rel);
+  }
+  const m = el("button", {type: "button", class: "linkbtn", text: t("btn_locate")});
+  m.addEventListener("click", () => goToPage("map", r.id));
+  actions.append(m);
+  card.append(actions);
+  return card;
+}
+
+function renderDashboardLists() {
+  const dr = $("#dashReqs"); dr.replaceChildren();
+  const top = data.requests.slice(0, 3);
+  if (!top.length) dr.append(el("p", {class: "empty", text: "No requests yet."}));
+  top.forEach((r) => dr.append(renderRequestCard(r)));
+
+  const de = $("#dashEvents"); de.replaceChildren();
+  const evs = (data.events || []).slice(0, 6);
+  if (!evs.length) de.append(el("p", {class: "empty", text: "No events yet."}));
+  evs.forEach((ev) => de.append(renderEventRow(ev)));
+}
+function renderEventRow(ev) {
+  return el("div", {class: "evt"},
+    el("span", {class: "ev-tag " + (ev.type || ""), text: EVENT_LABELS[ev.type] || "INFO"}),
+    el("div", {}, el("span", {text: ev.message}), el("small", {text: formatTime(ev.createdAt)}))
+  );
+}
+function renderEvents() {
+  const box = $("#events"); box.replaceChildren();
+  const evs = data.events || [];
+  if (!evs.length) { box.append(el("p", {class: "empty", text: "No events logged yet."})); return; }
+  evs.forEach((ev) => box.append(renderEventRow(ev)));
+}
+function renderPlaces() {
+  const places = $("#places"); places.replaceChildren();
+  const byPlace = {};
+  data.stock.forEach((s) => (byPlace[s.place] = byPlace[s.place] || []).push(s));
+  const names = Object.keys(byPlace);
+  if (!names.length) { places.append(el("p", {class: "empty", text: "No collection points yet."})); return; }
+  const maxStock = Math.max(10, ...data.stock.map((s) => s.qty));
+  names.forEach((p) => {
+    const items = byPlace[p];
+    const sum = items.reduce((a, s) => a + s.qty, 0);
+    const card = el("div", {class: "place"}, el("h3", {}, el("span", {text: p}), el("span", {class: "place-total", text: `${sum} total`})));
+    items.forEach((s) => {
+      const pct = Math.min(100, (s.qty / maxStock) * 100);
+      const st = s.qty === 0 ? "zero" : s.qty <= 5 ? "low" : "";
+      const fill = el("div", {class: `stock-fill ${s.kind} ${st}`});
+      fill.style.width = (s.qty > 0 ? Math.max(5, pct) : 0) + "%";
+      card.append(el("div", {class: "stock-line"}, el("span", {class: "stock-label " + st, text: plural(s.qty, s.kind)}), el("div", {class: "stock-track"}, fill)));
+    });
+    places.append(card);
+  });
+}
+function renderRequests() {
+  const box = $("#reqs"); box.replaceChildren();
+  const list = data.requests.filter((r) => (statusFilter === "all" || r.status === statusFilter) && (kindFilter === "all" || r.kind === kindFilter));
+  if (!list.length) { box.append(el("p", {class: "empty", text: "No matching requests."})); return; }
+  list.forEach((r) => box.append(renderRequestCard(r)));
+}
+function renderSimulatorOptions() {
+  const simReq = $("#simReq"); const simPlace = $("#simPlace"); const prev = simReq.value;
+  const open = data.requests.filter((r) => r.status === "open" && stockForKind(r.kind).some((s) => s.qty >= r.qty));
+  simReq.replaceChildren();
+  if (!open.length) {
+    simReq.append(el("option", {value: "", text: "No single-point open request"}));
+    simPlace.replaceChildren(el("option", {value: "", text: "—"}));
+    $("#simRunBtn").disabled = true; return;
+  }
+  open.forEach((r) => simReq.append(el("option", {value: r.id, text: `${r.shelter} (${plural(r.qty, r.kind)})`})));
+  if (open.some((r) => r.id === prev)) simReq.value = prev;
+  updateSimPlaces();
+  $("#simRunBtn").disabled = false;
+}
+function updateSimPlaces() {
+  const simReq = $("#simReq"); const simPlace = $("#simPlace");
+  const r = data.requests.find((x) => x.id === simReq.value); const prev = simPlace.value;
+  simPlace.replaceChildren();
+  if (!r) return;
+  const eligible = stockForKind(r.kind).filter((s) => s.qty >= r.qty);
+  eligible.forEach((s) => simPlace.append(el("option", {value: s.place, text: `${s.place} (${s.qty})`})));
+  if (eligible.some((s) => s.place === prev)) simPlace.value = prev;
+}
+
+// ---------- REAL LEAFLET + OPENSTREETMAP MAP (with SVG fallback) ----------
+let leafletTileLayer = null;
+function setMapTiles() {
+  if (!leafletMap || !window.L) return;
+  if (leafletTileLayer) leafletMap.removeLayer(leafletTileLayer);
+  leafletTileLayer = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    {
+      attribution: "Tiles &copy; Esri &mdash; Virar&ndash;Nalasopara&ndash;Vasai",
+      maxZoom: 18,
+    }
+  ).addTo(leafletMap);
+}
+
+function renderMap(focusReqId) {
+  const mapEl = $("#leafletMap");
+  const fbEl = $("#mapFallback");
+  if (!window.L) {
+    mapEl.hidden = true;
+    fbEl.classList.add("show");
+    renderFallbackSvgMap();
+    return;
+  }
+  mapEl.hidden = false;
+  fbEl.classList.remove("show");
+  if (!leafletMap) {
+    leafletMap = L.map("leafletMap").setView([19.420, 72.815], 12);
+    setMapTiles();
+    leafletLayer = L.layerGroup().addTo(leafletMap);
+  }
+  leafletLayer.clearLayers();
+  const bounds = [];
+
+  // Route polylines
+  data.requests.forEach((r) => {
+    if (r.status === "open") return;
+    const sPos = latLngFor(r.shelter);
+    const pickups = (r.pickups && r.pickups.length) ? r.pickups : (r.pickup ? [{place: r.pickup, qty: r.qty}] : []);
+    pickups.forEach((p) => {
+      const pPos = latLngFor(p.place);
+      L.polyline([pPos, sPos], {
+        color: r.status === "claimed" ? "#e5a031" : "#28a745",
+        weight: 4,
+        dashArray: r.status === "claimed" ? "8, 6" : null,
+        opacity: 0.9,
+      }).bindTooltip(`${p.place} → ${r.shelter}: ${p.qty} ${r.kind}s`).addTo(leafletLayer);
+    });
+  });
+
+  // Collection points (square markers)
+  const byPlace = {};
+  data.stock.forEach((s) => (byPlace[s.place] = byPlace[s.place] || []).push(s));
+  Object.entries(byPlace).forEach(([place, items]) => {
+    const pos = latLngFor(place); bounds.push(pos);
+    const total = items.reduce((a, s) => a + s.qty, 0);
+    const marker = L.circleMarker(pos, {
+      radius: 10, color: "#fff", weight: 2, fillColor: total === 0 ? "#c92a2a" : "#1b5da8", fillOpacity: 0.95,
+    }).addTo(leafletLayer);
+    const popupBox = el("div", {}, el("b", {text: place}), el("div", {text: items.map((s) => plural(s.qty, s.kind)).join(" · ")}));
+    marker.bindPopup(popupBox);
+  });
+
+  // Shelter markers
+  let focusMarker = null;
+  data.requests.forEach((r) => {
+    const pos = latLngFor(r.shelter); bounds.push(pos);
+    const color = r.status === "delivered" ? "#26a15c" : r.status === "claimed" ? "#e5a031" : r.priority === "urgent" ? "#e03131" : "#3385ff";
+    const marker = L.circleMarker(pos, {radius: 12, color: "#fff", weight: 2.5, fillColor: color, fillOpacity: 0.95}).addTo(leafletLayer);
+    const pop = el("div", {},
+      el("b", {text: `${r.shelter} (${r.area})`}),
+      el("div", {text: `${plural(r.qty, r.kind)} · ${r.status.toUpperCase()}`})
+    );
+    if (r.status === "open") {
+      const btn = el("button", {type: "button", text: t("btn_claim")});
+      btn.addEventListener("click", () => claimDialog(r));
+      pop.append(btn);
+    }
+    marker.bindPopup(pop);
+    if (focusReqId && r.id === focusReqId) focusMarker = marker;
+  });
+
+  // Ensure Leaflet measures visible container before fitting bounds
+  leafletMap.invalidateSize();
+  if (focusMarker) {
+    leafletMap.flyTo(focusMarker.getLatLng(), 14, {duration: 0.8});
+    focusMarker.openPopup();
+  } else if (bounds.length) {
+    leafletMap.fitBounds(bounds, {padding: [55, 55], maxZoom: 13});
+  }
+}
+
+function renderFallbackSvgMap() {
+  const svg = $("#dispatchMap"); svg.replaceChildren();
+  svg.append(svgEl("rect", {x:0, y:0, width:680, height:265, fill:"#0a1d33"}));
+  data.requests.forEach((r) => {
+    if (r.status === "open") return;
+    const [sx, sy] = svgCoordsFor(r.shelter, true);
+    const pickups = (r.pickups && r.pickups.length) ? r.pickups : (r.pickup ? [{place: r.pickup, qty: r.qty}] : []);
+    pickups.forEach((p) => {
+      const [px, py] = svgCoordsFor(p.place, false);
+      svg.append(svgEl("line", {x1:px, y1:py, x2:sx, y2:sy, stroke:r.status === "claimed" ? "#f0a93a" : "#35c477", "stroke-width":2.5}));
+    });
+  });
+  const byPlace = {};
+  data.stock.forEach((s) => { byPlace[s.place] = (byPlace[s.place] || 0) + s.qty; });
+  Object.entries(byPlace).forEach(([place, q]) => {
+    const [x, y] = svgCoordsFor(place, false);
+    svg.append(svgEl("rect", {x:x-10, y:y-10, width:20, height:20, rx:4, fill:"#2578cf", stroke:"#fff", "stroke-width":1.5}));
+    svg.append(svgEl("text", {x, y:y+4, fill:"#fff", "font-size":9, "text-anchor":"middle"}, String(q)));
+    svg.append(svgEl("text", {x, y:y-15, fill:"#e2effd", "font-size":10, "text-anchor":"middle"}, place));
+  });
+  data.requests.forEach((r) => {
+    const [x, y] = svgCoordsFor(r.shelter, true);
+    const col = r.status === "delivered" ? "#2fb168" : r.status === "claimed" ? "#e89d2b" : r.priority === "urgent" ? "#ff5252" : "#4aa3ff";
+    svg.append(svgEl("circle", {cx:x, cy:y, r:10, fill:col, stroke:"#fff", "stroke-width":1.8}));
+    svg.append(svgEl("text", {x, y:y-14, fill:"#e2effd", "font-size":10, "text-anchor":"middle"}, r.shelter));
+  });
+}
+
+function render() {
+  renderStats();
+  renderWarmthMeter();
+  renderDashboardLists();
+  renderPlaces();
+  renderRequests();
+  renderSimulatorOptions();
+  renderEvents();
+  if (currentPage === "map") renderMap();
+  $("#updated").textContent = "updated " + new Date().toLocaleTimeString();
+}
+async function refresh(showToast) {
+  try { data = await api("/api/overview"); render(); if (showToast) toast("Dashboard refreshed."); }
+  catch (e) { toast(e.message, true); }
+}
+
+// ---------- Auth UI ----------
+function renderAuthState() {
+  if (currentUser) {
+    $("#authLoggedOut").hidden = true;
+    $("#authLoggedIn").hidden = false;
+    $("#profAvatar").textContent = (currentUser.name || "U")[0].toUpperCase();
+    $("#profName").textContent = currentUser.name;
+    $("#profEmail").textContent = currentUser.email;
+    $("#profRole").textContent = currentUser.role;
+    $("#userChip").hidden = false;
+    $("#userChip").textContent = `${currentUser.name} (${currentUser.role})`;
+    $("#authNavBtn").textContent = "Account";
+  } else {
+    $("#authLoggedOut").hidden = false;
+    $("#authLoggedIn").hidden = true;
+    $("#userChip").hidden = true;
+    $("#authNavBtn").textContent = t("nav_auth");
+  }
+}
+async function restoreSession() {
+  if (!authToken) { renderAuthState(); return; }
+  try { const r = await api("/api/auth/me"); currentUser = r.user; }
+  catch { authToken = ""; try { localStorage.removeItem("br-token"); } catch {} currentUser = null; }
+  renderAuthState();
+}
+
+// ---------- Modals (Claim/Split/PIN/Run Sheet/Deliver/Release/Qty) ----------
+function openModal(buildFn) {
+  dialogOpen = true;
+  const dlg = el("dialog");
+  const close = () => dlg.close();
+  dlg.addEventListener("close", () => { dialogOpen = false; dlg.remove(); });
+  buildFn(dlg, close);
+  document.body.append(dlg);
+  dlg.showModal();
+}
+function ask(title, fields, submitLabel, onSubmit, hintText) {
+  openModal((dlg, close) => {
+    const form = el("form", {method: "dialog"});
+    const err = el("div", {class: "dlgerr", role: "alert"});
+    form.append(el("h3", {text: title}));
+    if (hintText) form.append(el("p", {class: "hint", text: hintText}));
+    fields.forEach((f) => {
+      let input;
+      if (f.type === "select") {
+        input = el("select", {name: f.name}, ...f.options.map((o) => {
+          const opt = el("option", {value: o.value, text: o.label}); if (o.value === f.value) opt.selected = true; return opt;
+        }));
+      } else {
+        input = el("input", {name: f.name, type: f.type || "text", maxlength: f.maxlength || "40", required: "required"});
+        if (f.min) { input.min = f.min; input.max = f.max; }
+        if (f.value !== undefined) input.value = f.value;
+        if (f.placeholder) input.placeholder = f.placeholder;
+        if (f.pattern) input.pattern = f.pattern;
+      }
+      form.append(el("label", {}, document.createTextNode(f.label), input));
+    });
+    const cancel = el("button", {type: "button", class: "ghost", text: "Cancel"});
+    cancel.addEventListener("click", close);
+    form.append(err, el("div", {class: "actions"}, el("button", {type: "submit", text: submitLabel}), cancel));
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault(); err.textContent = "";
+      try { await onSubmit(Object.fromEntries(new FormData(form).entries())); close(); }
+      catch (e) { err.textContent = e.message; refresh(); }
+    });
+    dlg.append(form);
+  });
+}
+function buildRunSheetText(r, pin) {
+  const pickups = (r.pickups && r.pickups.length) ? r.pickups : [{place: r.pickup, qty: r.qty}];
+  const lines = [
+    "BLANKET RUN — VOLUNTEER ROUTE SLIP",
+    `Volunteer: ${r.volunteer}`, `Priority: ${(r.priority || "normal").toUpperCase()}`, "",
+    ...pickups.map((p, i) => `Stop ${i + 1}: ${p.place} — take ${plural(p.qty, r.kind)}`),
+    `Final Drop: ${r.shelter}, ${r.area}`,
+  ];
+  if (pin) lines.push("", `Pickup PIN: ${pin}`);
+  return lines.join("\n");
+}
+function runSheetDialog(r, pin) {
+  const text = buildRunSheetText(r, pin);
+  openModal((dlg, close) => {
+    const form = el("form", {method: "dialog"});
+    form.append(el("h3", {text: t("btn_slip")}), el("div", {class: "slip", text}));
+    const copyBtn = el("button", {type: "button", text: "Copy for WhatsApp"});
+    copyBtn.addEventListener("click", async () => { try { await navigator.clipboard.writeText(text); toast("Copied for WhatsApp."); } catch { toast("Copy manually."); } });
+    const printBtn = el("button", {type: "button", class: "ghost", text: "Print"});
+    printBtn.addEventListener("click", () => window.print());
+    form.append(el("div", {class: "actions"}, copyBtn, printBtn, el("button", {type: "submit", class: "ghost", text: "Close"})));
+    form.addEventListener("submit", (ev) => { ev.preventDefault(); close(); });
+    dlg.append(form);
+  });
+}
+function showPickupPass(r, volunteer, result) {
+  const enriched = Object.assign({}, r, {volunteer, pickup: result.pickup, pickups: result.pickups});
+  openModal((dlg, close) => {
+    const form = el("form", {method: "dialog"});
+    form.append(
+      el("h3", {text: "Run claimed — save your pickup PIN"}),
+      el("p", {class: "hint", text: `${volunteer} · ${plural(r.qty, r.kind)} → ${r.shelter}`}),
+      el("div", {class: "pin-box"},
+        el("small", {text: "4-DIGIT PICKUP PIN"}),
+        el("div", {class: "pin-code", text: result.claimPin}),
+        el("small", {text: "Hashed with SHA-256 in DynamoDB."})
+      )
+    );
+    const slipBtn = el("button", {type: "button", class: "ghost", text: t("btn_slip")});
+    slipBtn.addEventListener("click", () => { close(); runSheetDialog(enriched, result.claimPin); });
+    form.append(el("div", {class: "actions"}, el("button", {type: "submit", text: "Got it"}), slipBtn));
+    form.addEventListener("submit", (ev) => { ev.preventDefault(); close(); });
+    dlg.append(form);
+  });
+}
+function claimDialog(r) {
+  const avail = stockForKind(r.kind);
+  const totalAvail = avail.reduce((a, s) => a + s.qty, 0);
+  if (totalAvail < r.qty) { toast(`Only ${plural(totalAvail, r.kind)} available (need ${r.qty}).`, true); return; }
+  const singleOpts = avail.filter((s) => s.qty >= r.qty).map((s) => ({value: s.place, label: `${s.place} (${plural(s.qty, r.kind)})`}));
+  let mode = singleOpts.length ? "single" : "split";
+  openModal((dlg, close) => {
+    const form = el("form", {method: "dialog"});
+    const err = el("div", {class: "dlgerr", role: "alert"});
+    const body = el("div", {class: "dlg-body"});
+    const volInput = el("input", {name: "volunteer", required: "required", maxlength: "40", value: currentUser ? currentUser.name : "", placeholder: "e.g. Nidhi"});
+    const modeBar = el("div", {class: "mode-bar"});
+    const singleBtn = el("button", {type: "button", class: "chipbtn", text: "Single pickup"});
+    const splitBtn = el("button", {type: "button", class: "chipbtn", text: "Split pickup (atomic)"});
+    if (!singleOpts.length) singleBtn.disabled = true;
+    modeBar.append(singleBtn, splitBtn);
+    let splitInputs = [], singleSelect = null;
+    function upd(lbl) {
+      const sum = splitInputs.reduce((a, x) => a + (parseInt(x.input.value, 10) || 0), 0);
+      lbl.textContent = `Allocated: ${sum} / ${r.qty}`; lbl.className = "alloc " + (sum === r.qty ? "ok" : "bad");
+    }
+    function paint() {
+      singleBtn.className = "chipbtn" + (mode === "single" ? " active" : "");
+      splitBtn.className = "chipbtn" + (mode === "split" ? " active" : "");
+      body.replaceChildren(); splitInputs = []; singleSelect = null;
+      if (mode === "single") {
+        singleSelect = el("select", {name: "place"}, ...singleOpts.map((o) => el("option", {value: o.value, text: o.label})));
+        body.append(el("label", {}, document.createTextNode(t("lbl_pickup")), singleSelect));
+      } else {
+        const plan = greedySplitPlan(r); const byName = Object.fromEntries(plan.map((p) => [p.place, p.qty]));
+        const alloc = el("div", {class: "alloc"}); const list = el("div", {class: "split-list"});
+        avail.slice(0, 5).forEach((s) => {
+          const inp = el("input", {type: "number", min: "0", max: String(Math.min(s.qty, r.qty)), value: String(byName[s.place] || 0)});
+          inp.addEventListener("input", () => upd(alloc));
+          splitInputs.push({place: s.place, input: inp});
+          list.append(el("div", {class: "split-row"}, el("span", {text: `${s.place} (${s.qty})`}), inp));
+        });
+        upd(alloc); body.append(list, alloc);
+      }
+    }
+    singleBtn.addEventListener("click", () => { if (singleOpts.length) { mode = "single"; paint(); } });
+    splitBtn.addEventListener("click", () => { mode = "split"; paint(); });
+    paint();
+    const cancel = el("button", {type: "button", class: "ghost", text: "Cancel"}); cancel.addEventListener("click", close);
+    form.append(el("h3", {text: `${t("btn_claim")}: ${r.shelter}`}), el("label", {}, document.createTextNode("Your name"), volInput), modeBar, body, err, el("div", {class: "actions"}, el("button", {type: "submit", text: t("btn_claim")}), cancel));
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault(); err.textContent = "";
+      const volunteer = volInput.value.trim();
+      const payload = {volunteer, expectedVersion: r.version || 1};
+      if (mode === "single") payload.place = singleSelect.value;
+      else {
+        const pickups = splitInputs.map((x) => ({place: x.place, qty: parseInt(x.input.value, 10) || 0})).filter((x) => x.qty > 0);
+        const total = pickups.reduce((a, p) => a + p.qty, 0);
+        if (total !== r.qty) { err.textContent = `Pickups sum to ${total}, need ${r.qty}.`; return; }
+        payload.pickups = pickups;
+      }
+      try {
+        const res = await api(`/api/requests/${r.id}/claim`, "POST", payload, {"X-Idempotency-Key": makeIdemKey()});
+        close(); toast("Claimed! Save your 4-digit PIN."); await refresh(); showPickupPass(r, volunteer, res);
+      } catch (e) { err.textContent = e.message; refresh(); }
+    });
+    dlg.append(form);
+  });
+}
+function deliverDialog(r) {
+  const fields = [{name: "volunteer", label: "Volunteer name", value: currentUser ? currentUser.name : ""}];
+  if (r.pinRequired) fields.push({name: "claimPin", label: "4-digit PIN", maxlength: "4", pattern: "\\d{4}", placeholder: "4821"});
+  ask(t("btn_deliver"), fields, t("btn_deliver"), async (v) => {
+    await api(`/api/requests/${r.id}/deliver`, "POST", v); toast("Marked delivered!"); await refresh();
+  });
+}
+function releaseDialog(r) {
+  const fields = [{name: "volunteer", label: "Volunteer name", value: currentUser ? currentUser.name : ""}];
+  if (r.pinRequired) fields.push({name: "claimPin", label: "4-digit PIN", maxlength: "4", pattern: "\\d{4}", placeholder: "4821"});
+  ask(t("btn_release"), fields, t("btn_release"), async (v) => {
+    await api(`/api/requests/${r.id}/release`, "POST", v); toast("Released — stock returned atomically."); await refresh();
+  });
+}
+function qtyDialog(r) {
+  ask(t("btn_qty"), [
+    {name: "qty", label: t("lbl_qty"), type: "number", min: "1", max: "500", value: String(r.qty)},
+    {name: "priority", label: t("lbl_priority"), type: "select", value: r.priority || "normal", options: [{value:"normal", label:t("p_normal")}, {value:"urgent", label:t("p_urgent")}]},
+  ], "Update", async (v) => {
+    await api(`/api/requests/${r.id}/quantity`, "POST", v); toast("Updated (version bumped)."); await refresh();
+  });
+}
+
+// ---------- 8-Volunteer Race Simulator ----------
+async function runRaceSimulator() {
+  const rid = $("#simReq").value; const place = $("#simPlace").value; const out = $("#simOut");
+  if (!rid || !place) return;
+  const reqObj = data.requests.find((r) => r.id === rid);
+  const beforeQty = (data.stock.find((s) => s.place === place && s.kind === reqObj.kind) || {qty:0}).qty;
+  $("#simRunBtn").disabled = true;
+  out.replaceChildren(el("p", {class: "hint", text: "Firing 8 parallel POST /claim calls..."}));
+  const names = ["Riya", "Kabir", "Meera", "Arjun", "Priya", "Dev", "Neha", "Rohan"];
+  const results = await Promise.all(names.map(async (name) => {
+    const t0 = performance.now();
+    try { const r = await api(`/api/requests/${rid}/claim`, "POST", {volunteer: name, place}); return {name, ok:true, status:200, ms:Math.round(performance.now()-t0), detail:`PIN ${r.claimPin}`}; }
+    catch (e) { return {name, ok:false, status:e.status||409, ms:Math.round(performance.now()-t0), detail:e.message}; }
+  }));
+  await refresh();
+  const afterQty = (data.stock.find((s) => s.place === place && s.kind === reqObj.kind) || {qty:0}).qty;
+  const wins = results.filter((x) => x.ok).length;
+  const note = wins === 1 ? " (deducted once)" : wins === 0 ? " (unchanged)" : " (check isolation)";
+  out.replaceChildren(
+    el("div", {class: "sim-summary"},
+      el("span", {class: "sim-stat win", text: `${wins} won (200 OK)`}),
+      el("span", {class: "sim-stat block", text: `${results.length - wins} blocked (409)`}),
+      el("span", {class: "sim-stat stock", text: `${place}: ${beforeQty} → ${afterQty}${note}`})
+    ),
+    el("div", {class: "sim-grid"}, ...results.map((r) => el("div", {class: "sim-row " + (r.ok ? "win" : "block")}, el("b", {text: `${r.name} · HTTP ${r.status} · ${r.ms}ms`}), el("span", {text: r.detail}))))
+  );
+}
+
+// ---------- Smart Natural-Language Helper Chatbot (EN / Hinglish / HI / MR / GU) ----------
+function answerQuestion(rawQ) {
+  const q = rawQ.toLowerCase().trim();
+  const blankets = data.stock.filter((s) => s.kind === "blanket").reduce((a, s) => a + s.qty, 0);
+  const jackets = data.stock.filter((s) => s.kind === "jacket").reduce((a, s) => a + s.qty, 0);
+  const openReqs = data.requests.filter((r) => r.status === "open");
+  const claimedReqs = data.requests.filter((r) => r.status === "claimed");
+  const doneReqs = data.requests.filter((r) => r.status === "delivered");
+  const urgents = openReqs.filter((r) => r.priority === "urgent");
+  const urgentList = urgents.map((r) => `${r.shelter} (${plural(r.qty, r.kind)}, ${r.area})`).join("\n• ");
+
+  // Helper to return {text, actionPage?, actionLabel?}
+  const reply = (text, page, label) => ({text, page, label});
+
+  // 1) Dynamic lookup: did the user ask about a SPECIFIC shelter or collection point?
+  for (const r of data.requests) {
+    const firstWord = r.shelter.toLowerCase().split(/\s+/)[0];
+    if (q.includes(r.shelter.toLowerCase()) || (firstWord.length >= 4 && q.includes(firstWord))) {
+      const cov = coverageInfo(r);
+      const statusTxt = r.status === "open"
+        ? `Status: OPEN (${cov.label})`
+        : r.status === "claimed"
+        ? `Status: CLAIMED by ${r.volunteer} (pickup: ${r.pickup})`
+        : `Status: DELIVERED by ${r.volunteer}`;
+      return reply(
+        `${r.shelter} (${r.area})\nNeed: ${plural(r.qty, r.kind)} · Priority: ${(r.priority || "normal").toUpperCase()}\n${statusTxt}`,
+        "requests",
+        t("nav_requests") + " →"
+      );
+    }
+  }
+  const byPlace = {};
+  data.stock.forEach((s) => (byPlace[s.place] = byPlace[s.place] || []).push(s));
+  for (const [place, items] of Object.entries(byPlace)) {
+    const firstWord = place.toLowerCase().split(/\s+/)[0];
+    if (q.includes(place.toLowerCase()) || (firstWord.length >= 4 && q.includes(firstWord))) {
+      const detail = items.map((s) => `• ${plural(s.qty, s.kind)}`).join("\n");
+      return reply(`${place} current stock:\n${detail}`, "stock", t("nav_stock") + " →");
+    }
+  }
+
+  // 2) Conversational intents (English + Hinglish + Hindi + Marathi + Gujarati)
+  const has = (re) => re.test(q);
+
+  // Greetings & small talk
+  if (has(/^(hi|hello|hey|hii|hlo|namaste|namaskar|kem cho|good (morning|evening|afternoon)|kaise ho|kaisi ho|kasa ahes|नमस्ते|नमस्कार|હાય|હેલો)\b/)) {
+    const g = {
+      en: `Hello! 😊 I can help with anything on Blanket Run — registering, logging donations, posting shelter needs, claiming runs, PIN issues, errors, map, or AWS details. What would you like to do?`,
+      hi: `नमस्ते! 😊 मैं Blanket Run की हर चीज़ में मदद कर सकता हूँ — रजिस्ट्रेशन, दान जोड़ना, मांग पोस्ट करना, क्लेम/PIN, एरर, मैप या AWS। आप क्या जानना चाहते हैं?`,
+      mr: `नमस्कार! 😊 मी नोंदणी, देणगी जोडणे, निवारा मागणी, क्लेम/PIN, नकाशा किंवा AWS बद्दल मदत करू शकतो. काय मदत हवी आहे?`,
+      gu: `નમસ્તે! 😊 હું રજીસ્ટ્રેશન, દાન ઉમેરવું, માંગ પોસ્ટ કરવી, ક્લેમ/PIN, નકશો કે AWS વિશે મદદ કરી શકું છું. શું પૂછવું છે?`,
+    };
+    return reply(g[lang] || g.en);
+  }
+  if (has(/thank|dhanyawad|shukriya|thanks|thx|aabhar|धन्यवाद|आभार|આભાર/)) {
+    const th = {
+      en: "You're welcome! Thank you for helping keep someone warm this winter. 💙",
+      hi: "आपका स्वागत है! इस सर्दी किसी की मदद करने के लिए धन्यवाद। 💙",
+      mr: "स्वागत आहे! या हिवाळ्यात मदत केल्याबद्दल धन्यवाद। 💙",
+      gu: "તમારું સ્વાગત છે! આ શિયાળામાં મદદ કરવા બદલ આભાર। 💙",
+    };
+    return reply(th[lang] || th.en);
+  }
+  if (has(/who are you|what is this|blanket run|app kya hai|kyu banaya|about|तुम्ही कोण|तुम कौन|આ શું છે/)) {
+    const ab = {
+      en: "Blanket Run helps coordinate donated blankets & jackets between collection halls, night shelters, and volunteers — preventing double-claims using atomic DynamoDB transactions.",
+      hi: "Blanket Run दान किए गए कंबल और जैकेट को हॉल, शेल्टर और वॉलंटियर्स के बीच सही से बाँटने का ऐप है — ताकि एक ही डिलीवरी दो बार बुक न हो।",
+      mr: "Blanket Run ब्लँकेट्स व जॅकेट्सचे वाटप अचूकपणे करण्यासाठी बनवले आहे — डबल क्लेम टाळण्यासाठी DynamoDB ट्रांझॅक्शन वापरते.",
+      gu: "Blanket Run ધાબળા અને જેકેટનું વિતરણ યોગ્ય રીતે કરવા માટેનું એપ છે — ડબલ ક્લેમ રોકવા DynamoDB ટ્રાન્ઝેક્શન વાપરે છે.",
+    };
+    return reply(ab[lang] || ab.en, "dashboard", t("nav_dashboard") + " →");
+  }
+
+  // Register / Account / Password / Login troubleshooting
+  if (has(/register|signup|sign up|create account|new account|account bana|khata|नोंदणी|रजिस्टर|खाता|ખાતું|રજીસ્ટર/)) {
+    const r = {
+      en: "How to register (takes 15 seconds):\n1. Click 'Login / Register' in the top bar.\n2. Click the 'Create Account' tab.\n3. Enter Full Name, valid Email, Password (min 6 chars), and Role (Volunteer / Shelter / Collection Point).\n4. Click 'Create Account' — your password is saved securely as a PBKDF2-SHA256 hash.\n(Account is optional; you can also use the app without signing in!)",
+      hi: "रजिस्टर कैसे करें:\n1. ऊपर 'लॉगिन / रजिस्टर' पर क्लिक करें।\n2. 'नया खाता बनाएं' टैब चुनें।\n3. पूरा नाम, सही ईमेल, कम से कम 6 अक्षरों का पासवर्ड, और भूमिका (वॉलंटियर/शेल्टर/हॉल) भरें।\n4. 'खाता बनाएं' दबाएं — आपका नाम आगे से अपने-आप भरेगा!",
+      mr: "नोंदणी कशी करायची:\n1. वरच्या मेनूमधून 'लॉगिन / नोंदणी' उघडा.\n2. 'नवीन खाते तयार करा' टॅब निवडा.\n3. नाव, ईमेल, पासवर्ड (किमान 6 अक्षरे) आणि भूमिका भरा.\n4. 'खाते तयार करा' क्लिक करा!",
+      gu: "રજીસ્ટર કેવી રીતે કરવું:\n1. ઉપરથી 'લોગિન / રજીસ્ટર' ખોલો.\n2. 'નવું ખાતું બનાવો' ટેબ પસંદ કરો.\n3. નામ, ઈમેલ, પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર) અને ભૂમિકા ભરો.\n4. 'ખાતું બનાવો' પર ક્લિક કરો!",
+    };
+    return reply(r[lang] || r.en, "auth", t("nav_auth") + " →");
+  }
+  if (has(/forgot password|password|invalid email|401|409.*email|already exists|sign in|login|logout|लॉगिन|पासवर्ड|લોગિન|પાસવર્ડ/)) {
+    const l = {
+      en: "Login & Password help:\n• Use your registered email & password (min 6 chars) on 'Sign In'.\n• Seeing 'email already exists'? That email is already registered — switch to Sign In.\n• Seeing 'Invalid email or password'? Double-check spelling and caps.\n• To switch accounts, open Account → click 'Sign out'.\n• Note: local demo data resets when the server restarts.",
+      hi: "लॉगिन और पासवर्ड मदद:\n• रजिस्टर्ड ईमेल और पासवर्ड से 'साइन इन' करें।\n• 'email already exists' दिखे तो 'साइन इन' टैब उपयोग करें।\n• पासवर्ड कम से कम 6 अक्षर का होना चाहिए।\n• नोट: लोकल डेमो सर्वर रीस्टार्ट करने पर डेटा रीसेट हो जाता है।",
+      mr: "लॉगिन मदत:\n• नोंदणीकृत ईमेल आणि पासवर्डने लॉगिन करा.\n• ईमेल आधीच नोंदलेला असल्यास 'लॉगिन' टॅब वापरा.\n• खाते बदलण्यासाठी 'लॉगआउट' क्लिक करा.",
+      gu: "લોગિન મદદ:\n• રજીસ્ટર કરેલા ઈમેલ અને પાસવર્ડથી સાઇન ઇન કરો.\n• ઈમેલ પહેલેથી હોય તો સાઇન ઇન ટેબ વાપરો.\n• ખાતું બદલવા લોગઆઉટ પર ક્લિક કરો.",
+    };
+    return reply(l[lang] || l.en, "auth", t("nav_auth") + " →");
+  }
+
+  // How to donate / add stock
+  if (has(/donate|donation|add stock|log stock|daan|kaha add|degi|देणगी|दान|कहां जोड़|દાન/)) {
+    const d = {
+      en: "To log donated blankets or jackets:\n1. Open the 'Stock' page.\n2. Under 'Log a donation', enter the collection point name (e.g., Central Library), pick Blanket or Jacket, enter quantity (1–500), and click 'Add to stock'.\nDynamoDB atomic ADD ensures no donation is ever overwritten!",
+      hi: "दान जोड़ने के लिए:\n1. 'स्टॉक' पेज खोलें।\n2. कलेक्शन पॉइंट का नाम, सामान (कंबल/जैकेट), और संख्या (1–500) भरें।\n3. 'स्टॉक में जोड़ें' क्लिक करें — एटॉमिक अपडेट से कोई दान खोता नहीं है।",
+      mr: "देणगी नोंदवण्यासाठी 'साठा' पेज उघडा → केंद्राचे नाव, वस्तू व संख्या भरा → 'साठ्यात जोडा' क्लिक करा.",
+      gu: "દાન ઉમેરવા 'સ્ટોક' પેજ ખોલો → પોઇન્ટનું નામ, વસ્તુ અને સંખ્યા ભરો → 'સ્ટોકમાં ઉમેરો' ક્લિક કરો.",
+    };
+    return reply(d[lang] || d.en, "stock", t("nav_stock") + " →");
+  }
+
+  // How to post a shelter request / edit quantity
+  if (has(/post|create request|new need|add shelter|mang|maang|change quantity|edit|update|मांग|बदल|માંગ/)) {
+    const p = {
+      en: "To post a shelter need:\n1. Open 'Requests'.\n2. Fill Shelter name, Area, Item, Quantity (1–500), and Priority (Urgent sorts to the top).\n3. Click 'Post request'.\nTo edit quantity, click 'Change quantity' (only allowed while OPEN — bumps the ABA-safe version counter).",
+      hi: "शेल्टर की मांग डालने के लिए:\n1. 'जरूरतें' पेज खोलें।\n2. शेल्टर का नाम, इलाका, सामान, संख्या और प्राथमिकता भरें।\n3. 'मांग पोस्ट करें' दबाएं। खुली मांग की संख्या कभी भी बदल सकते हैं।",
+      mr: "नवीन मागणीसाठी 'मागण्या' पेज उघडा → नाव, भाग, वस्तू, संख्या व प्राधान्य भरा → 'मागणी पोस्ट करा' क्लिक करा.",
+      gu: "નવી માંગ માટે 'માંગણીઓ' પેજ ખોલો → નામ, વિસ્તાર, વસ્તુ, સંખ્યા અને પ્રાથમિકતા ભરો → 'માંગ પોસ્ટ કરો' ક્લિક કરો.",
+    };
+    return reply(p[lang] || p.en, "requests", t("nav_requests") + " →");
+  }
+
+  // Claim / Split pickup
+  if (has(/split|two hall|multiple|claim|pickup|pick up|run sheet|whatsapp|slips?|print|स्प्लिट|क्लेम|विभाग|સ્પ્લિટ|ક્લેમ/)) {
+    const sp = {
+      en: "Claiming & Split Pickup:\n• Open 'Requests' and click 'Claim this run'.\n• If one hall has enough, use Single pickup. If not (like 45 blankets), it auto-plans a Split pickup across 2+ halls inside ONE DynamoDB transaction!\n• After claiming, you get a 4-digit PIN and a WhatsApp-ready Printable 'Run sheet'.",
+      hi: "क्लेम और स्प्लिट पिकअप:\n• 'जरूरतें' में जाकर 'क्लेम करें' दबाएं।\n• अगर एक हॉल में कम स्टॉक हो (जैसे 45 कंबल), तो ऐप खुद 2+ हॉल से स्प्लिट पिकअप बनाता है — एक ही एटॉमिक ट्रांजेक्शन में!\n• क्लेम के बाद 4-अंकों का PIN और WhatsApp के लिए तैयार रूट स्लिप मिलती है।",
+      mr: "'मागण्या' मध्ये 'क्लेम करा' क्लिक करा. एका केंद्रात साठा कमी असल्यास आपोआप स्प्लिट पिकअप तयार होतो व 4-अंकी PIN आणि मार्ग स्लिप मिळते.",
+      gu: "'માંગણીઓ' માં 'ક્લેમ કરો' ક્લિક કરો. એક હોલમાં સ્ટોક ઓછો હોય તો સ્પ્લિટ પિકઅપ આપમેળે બને છે અને PIN + રૂટ સ્લિપ મળે છે.",
+    };
+    return reply(sp[lang] || sp.en, "requests", t("nav_requests") + " →");
+  }
+
+  // PIN / Deliver / Release / Cancel / 403 / 409 errors
+  if (has(/pin|code|deliver|release|cancel|stuck|bhool|wrong|error|403|409|400|fail|पिन|रिलीज़|डिलीवर|भूल|गलत|एरर|રિલીઝ|પિન/)) {
+    const pin = {
+      en: "PIN, Deliver & Release help:\n• Your 4-digit PIN is shown ONCE when you claim (stored only as a SHA-256 hash in DynamoDB).\n• HTTP 403 = wrong 4-digit PIN.\n• HTTP 409 = someone else already claimed/edited it, or wrong volunteer name, or stock ran short.\n• Clicking 'Release claim' with your name + PIN atomically reopens the request AND returns stock to every original hall.",
+      hi: "PIN, डिलीवर और रिलीज़ मदद:\n• 4-अंकों का PIN क्लेम करने पर एक बार दिखता है (डेटाबेस में सिर्फ SHA-256 हैश सेव होता है)।\n• HTTP 403 = गलत PIN।\n• HTTP 409 = किसी और ने पहले ही क्लेम कर लिया या नाम मेल नहीं खा रहा।\n• 'रिलीज़ करें' से स्टॉक तुरंत हॉल में वापस चला जाता है।",
+      mr: "PIN आणि रिलीज मदत:\n• क्लेम करताना 4-अंकी PIN एकदाच दिसतो.\n• HTTP 403 = चुकीचा PIN. HTTP 409 = आधीच क्लेम झाले.\n• 'रिलीज करा' क्लिक करून साठा पुन्हा केंद्रात परत जातो.",
+      gu: "PIN અને રિલીઝ મદદ:\n• ક્લેમ કરતી વખતે 4-અંકનો PIN એકવાર દેખાય છે.\n• HTTP 403 = ખોટો PIN. HTTP 409 = બીજાએ ક્લેમ કરી લીધું.\n• 'રિલીઝ કરો' થી સ્ટોક તરત પાછો જમા થાય છે.",
+    };
+    return reply(pin[lang] || pin.en, "requests", t("nav_requests") + " →");
+  }
+
+  // Stock & Summary
+  if (has(/stock|blanket|jacket|left|how much|available|total|inventory|kitna|kitne|bache|स्टॉक|कंबल|जैकेट|कितना|साठा|किती|સ્ટોક|ધાબળા|કેટલો/)) {
+    const perHall = Object.entries(byPlace).map(([p, arr]) => `• ${p}: ${arr.map((x) => plural(x.qty, x.kind)).join(", ")}`).join("\n");
+    return reply(
+      `Live stock totals:\n• ${blankets} blankets\n• ${jackets} jackets\n\nBy collection point:\n${perHall || "No points yet."}`,
+      "stock",
+      t("nav_stock") + " →"
+    );
+  }
+
+  // AWS / Tech Stack / Hackathon / Local moto / Certificate (checked BEFORE generic "need"!)
+  if (has(/aws|lambda|dynamodb|sam|moto|credential|deploy|certificate|win|hackathon|winterhacks|api|tech|stack|architecture|free/)) {
+    return reply(
+      "Tech & AWS details:\n• Built for AWS Winter Hacks (Lambda, API Gateway, DynamoDB, SAM template.yaml).\n• Currently runs locally using moto (in-memory DynamoDB emulator) — NO AWS credentials or credit card required! Same code deploys to AWS.\n• 15/15 automated tests passing (CSP nonce, split pickup, rollback, ABA version lock, PIN hashing, auth, 8-thread race).\n• Everyone who submits + completes free Builder Center Student Verification earns a certificate!",
+      "dashboard",
+      t("nav_dashboard") + " →"
+    );
+  }
+
+  // Urgent / Status / Summary
+  if (has(/urgent|shelter|need|status|summary|report|waiting|pending|done|delivered|kitni|जरूर|शेल्टर|तातड|निवारा|તાત્કાલિક|શેલ્ટર/)) {
+    return reply(
+      `Live request summary:\n• Open: ${openReqs.length} (${urgents.length} urgent)\n• In transit (claimed): ${claimedReqs.length}\n• Delivered: ${doneReqs.length}` +
+      (urgents.length ? `\n\nUrgent now:\n• ${urgentList}` : ""),
+      "requests",
+      t("nav_requests") + " →"
+    );
+  }
+
+  // Race Lab / Concurrency / Double claim
+  if (has(/race|8|conflict|double|simulat|parallel|thread|concurren|रेस|कॉन्फ्लिक्ट|રેસ/)) {
+    return reply(
+      "The Race Lab fires 8 REAL parallel HTTP POST /claim requests at once with millisecond timing. Atomic DynamoDB locking guarantees exactly 1 wins (200 OK), 7 get blocked (409 Conflict), and stock drops once.",
+      "race",
+      t("nav_race") + " →"
+    );
+  }
+
+  // Map / Location / Routes
+  if (has(/map|location|route|street|where|direction|corridor|virar|vasai|nalasopara|मैप|नकाशा|નકશો/)) {
+    return reply(
+      "Open 'Live Map' to explore the real street map (Leaflet + Esri World Street Map) showing all collection points, shelter beacons (red = urgent), and claimed/delivered route lines. Click any pin to inspect or claim!",
+      "map",
+      t("nav_map") + " →"
+    );
+  }
+
+  if (has(/lang|hindi|marathi|gujarati|english|dark|night|light|theme|mic|voice|speak|भाषा|मराठी|हिंदी|ગુજરાતી/)) {
+    return reply(
+      "Personalization tips:\n• Use the Language dropdown in the top bar to switch between English, हिंदी, मराठी, and ગુજરાતી.\n• Click 'Night' / 'Light' for dark winter-driving mode (also darkens the street map!).\n• Tap 'Mic' in this chat to speak your question, or 'Listen' under any reply to hear it read aloud."
+    );
+  }
+
+  // Smart fallback with live summary + direct guidance
+  const fb = {
+    en: `I didn't recognize that exact phrasing, but here's live status (${blankets} blankets, ${jackets} jackets, ${openReqs.length} open needs) — try asking things like:\n• "How do I register?" or "Email already exists"\n• "How much stock is left in Virar?"\n• "Status of Asha Night Shelter"\n• "How to donate?" / "How to claim split pickup?"\n• "Why did I get 403 or 409?"\n• "Does this need AWS credentials?"`,
+    hi: `मैं वह सवाल ठीक से समझ नहीं पाया, पर अभी ${blankets} कंबल, ${jackets} जैकेट और ${openReqs.length} खुली मांगें हैं। ऐसे पूछकर देखें:\n• "रजिस्टर कैसे करें?" / "दान कैसे जोड़ें?"\n• "Virar में कितना स्टॉक है?"\n• "Asha शेल्टर का स्टेटस?"\n• "PIN भूल गया" / "409 एरर क्यों?"`,
+    mr: `तो प्रश्न मला नीट समजला नाही. सध्या ${blankets} ब्लँकेट्स, ${jackets} जॅकेट्स व ${openReqs.length} खुल्या मागण्या आहेत. असे विचारून पहा:\n• "नोंदणी कशी करायची?" / "देणगी कशी नोंदवायची?"\n• "Virar साठा किती?" / "PIN मदत"`,
+    gu: `હું તે પ્રશ્ન બરાબર સમજી શક્યો નથી. હાલ ${blankets} ધાબળા, ${jackets} જેકેટ અને ${openReqs.length} ખુલ્લી માંગણીઓ છે. આમ પૂછી જુઓ:\n• "રજીસ્ટર કેવી રીતે કરવું?" / "દાન કેવી રીતે ઉમેરવું?"\n• "Virar સ્ટોક કેટલો?" / "PIN મદદ"`,
+  };
+  return reply(fb[lang] || fb.en);
+}
+
+function addChatMsg(payload, who) {
+  const body = $("#chatBody");
+  const isObj = typeof payload === "object" && payload !== null;
+  const text = isObj ? payload.text : String(payload);
+  const bubble = el("div", {class: "msg " + who, text});
+  if (who === "bot") {
+    const row = el("div", {class: "chat-actions"});
+    if (isObj && payload.page) {
+      const goBtn = el("button", {type: "button", class: "speak-btn", text: payload.label || "Open →"});
+      goBtn.addEventListener("click", () => { goToPage(payload.page); });
+      row.append(goBtn);
+    }
+    if (window.speechSynthesis) {
+      const sp = el("button", {type: "button", class: "speak-btn", text: "Listen"});
+      sp.addEventListener("click", () => {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = t("speech_locale");
+          window.speechSynthesis.speak(u);
+        } catch {}
+      });
+      row.append(sp);
+    }
+    if (row.childNodes.length) bubble.append(row);
+  }
+  body.append(bubble);
+  body.scrollTop = body.scrollHeight;
+}
+function sendChat(text) {
+  const clean = (text || "").trim();
+  if (!clean) return;
+  addChatMsg(clean, "user");
+  addChatMsg(answerQuestion(clean), "bot");
+}
+function renderChatChips() {
+  const box = $("#chatChips"); box.replaceChildren();
+  (t("chips") || []).forEach((label) => {
+    const b = el("button", {type: "button", class: "chat-chip", text: label});
+    b.addEventListener("click", () => sendChat(label));
+    box.append(b);
+  });
+}
+
+// Voice Mic via Web Speech API
+let recognition = null;
+$("#micBtn").addEventListener("click", () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast("Voice mic is not supported in this browser — try Chrome/Edge.", true); return; }
+  const btn = $("#micBtn");
+  if (recognition) { try { recognition.stop(); } catch {} return; }
+  recognition = new SR();
+  recognition.lang = t("speech_locale");
+  recognition.interimResults = false;
+  btn.classList.add("listening");
+  btn.textContent = "•••";
+  recognition.onresult = (ev) => {
+    const heard = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+    if (heard) { $("#chatInput").value = heard; sendChat(heard); }
+  };
+  recognition.onerror = () => toast("Could not hear clearly. Please try again.", true);
+  recognition.onend = () => { recognition = null; btn.classList.remove("listening"); btn.textContent = "Mic"; };
+  recognition.start();
+});
+
+// Snowfall
+function startSnow() {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = $("#snow"); const ctx = canvas.getContext("2d"); if (!ctx) return;
+  let w = 0, h = 0;
+  const flakes = Array.from({length: 30}, () => ({x:Math.random(), y:Math.random(), r:1.2+Math.random()*2, v:0.0014+Math.random()*0.002}));
+  function resize() { w = canvas.width = canvas.offsetWidth || window.innerWidth; h = canvas.height = canvas.offsetHeight || 190; }
+  resize(); window.addEventListener("resize", resize);
+  function tick() {
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (const f of flakes) {
+      f.y += f.v; f.x += Math.sin(f.y * 14) * 0.00045;
+      if (f.y > 1.04) { f.y = -0.04; f.x = Math.random(); }
+      ctx.beginPath(); ctx.arc(f.x * w, f.y * h, f.r, 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+// ---------- Wire events ----------
+document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => goToPage(b.dataset.page)));
+document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => goToPage(b.dataset.goto)));
+$("#brandBtn").addEventListener("click", () => goToPage("dashboard"));
+$("#userChip").addEventListener("click", () => goToPage("auth"));
+$("#mapFitBtn").addEventListener("click", () => renderMap());
+$("#refreshBtn").addEventListener("click", () => refresh(true));
+$("#langSelect").addEventListener("change", (ev) => {
+  lang = ev.target.value;
+  try { localStorage.setItem("br-lang", lang); } catch {}
+  applyTranslations();
+  $("#chatBody").replaceChildren();
+  addChatMsg(t("chat_welcome"), "bot");
+});
+
+const savedTheme = (() => { try { return localStorage.getItem("br-theme"); } catch { return null; } })();
+if (savedTheme === "night") { document.body.classList.add("night"); $("#themeBtn").textContent = "Light"; }
+$("#themeBtn").addEventListener("click", () => {
+  const isNight = document.body.classList.toggle("night");
+  $("#themeBtn").textContent = isNight ? "Light" : "Night";
+  try { localStorage.setItem("br-theme", isNight ? "night" : "light"); } catch {}
+  setMapTiles();
+});
+
+document.querySelectorAll("#filters .chipbtn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    statusFilter = btn.dataset.status;
+    document.querySelectorAll("#filters .chipbtn").forEach((b) => b.classList.toggle("active", b === btn));
+    renderRequests();
+  });
+});
+$("#kindFilter").addEventListener("change", (ev) => { kindFilter = ev.target.value; renderRequests(); });
+$("#simReq").addEventListener("change", updateSimPlaces);
+$("#simRunBtn").addEventListener("click", runRaceSimulator);
+
+// Auth tabs & forms
+$("#tabLogin").addEventListener("click", () => {
+  $("#tabLogin").classList.add("active"); $("#tabRegister").classList.remove("active");
+  $("#loginForm").hidden = false; $("#registerForm").hidden = true;
+});
+$("#tabRegister").addEventListener("click", () => {
+  $("#tabRegister").classList.add("active"); $("#tabLogin").classList.remove("active");
+  $("#loginForm").hidden = true; $("#registerForm").hidden = false;
+});
+$("#loginForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); $("#loginErr").textContent = "";
+  try {
+    const res = await api("/api/auth/login", "POST", Object.fromEntries(new FormData(ev.target).entries()));
+    authToken = res.token; currentUser = res.user;
+    try { localStorage.setItem("br-token", authToken); } catch {}
+    renderAuthState(); toast(`Welcome back, ${currentUser.name}!`); ev.target.reset();
+  } catch (e) { $("#loginErr").textContent = e.message; }
+});
+$("#registerForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); $("#regErr").textContent = "";
+  try {
+    const res = await api("/api/auth/register", "POST", Object.fromEntries(new FormData(ev.target).entries()));
+    authToken = res.token; currentUser = res.user;
+    try { localStorage.setItem("br-token", authToken); } catch {}
+    renderAuthState(); toast(`Account created — welcome, ${currentUser.name}!`); ev.target.reset(); refresh();
+  } catch (e) { $("#regErr").textContent = e.message; }
+});
+$("#logoutBtn").addEventListener("click", async () => {
+  try { await api("/api/auth/logout", "POST"); } catch {}
+  authToken = ""; currentUser = null;
+  try { localStorage.removeItem("br-token"); } catch {}
+  renderAuthState(); toast("Signed out.");
+});
+
+// Chat toggle
+$("#chatFab").addEventListener("click", () => { $("#chatPanel").classList.toggle("open"); });
+$("#chatClose").addEventListener("click", () => { $("#chatPanel").classList.remove("open"); });
+$("#chatForm").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const inp = $("#chatInput"); sendChat(inp.value); inp.value = "";
+});
+
+// Stock & Request forms
+function wireForm(id, path, okMsg) {
+  $(id).addEventListener("submit", async (ev) => {
+    ev.preventDefault(); const form = ev.target;
+    try { await api(path, "POST", Object.fromEntries(new FormData(form).entries())); toast(okMsg); form.reset(); await refresh(); }
+    catch (e) { toast(e.message, true); }
+  });
+}
+wireForm("#stockForm", "/api/stock", "Donation logged.");
+wireForm("#reqForm", "/api/requests", "Request posted.");
+
+// Boot
+applyTranslations();
+addChatMsg(t("chat_welcome"), "bot");
+startSnow();
+restoreSession();
+refresh();
+const initialHash = (location.hash || "#dashboard").slice(1);
+goToPage(initialHash);
+setInterval(() => { if (!dialogOpen) refresh(); }, 15000);
+</script>
+</body>
+</html>
